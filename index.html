@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIEBE KAMO — LE SANCTUAIRE MAUDIT</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Cinzel+Decorative:wght@400;700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --blood: #8B0000;--blood-mid: #C0001A;--blood-bright: #E8001F;--blood-glow: rgba(200,0,20,0.4);
+  --void: #030008;--void-mid: #0D000F;--void-light: #1A0010;
+  --parchment: #E8D5C4;--parchment-dark: #A89080;--gold: #C8A060;
+  --font-title: 'Cinzel Decorative', serif;--font-sub: 'Cinzel', serif;--font-body: 'Crimson Text', serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--void);color:var(--parchment);font-family:var(--font-body);cursor:none;user-select:none;}
+#bg-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+#mist-overlay{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1;pointer-events:none;background:radial-gradient(ellipse 80% 40% at 50% 100%,rgba(100,0,10,0.18) 0%,transparent 70%),radial-gradient(ellipse 60% 30% at 20% 80%,rgba(80,0,0,0.12) 0%,transparent 60%),radial-gradient(ellipse 60% 30% at 80% 80%,rgba(80,0,0,0.12) 0%,transparent 60%);animation:mistPulse 8s ease-in-out infinite alternate;}
+@keyframes mistPulse{0%{opacity:0.6}100%{opacity:1}}
+#scratch-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:2;pointer-events:none;opacity:0.03;mix-blend-mode:screen;}
+#grain{position:fixed;top:-50%;left:-50%;width:200%;height:200%;z-index:3;pointer-events:none;opacity:0.035;animation:grainAnim 0.15s steps(1) infinite;}
+@keyframes grainAnim{0%,100%{transform:translate(0,0)}10%{transform:translate(-1%,-1%)}20%{transform:translate(1%,1%)}30%{transform:translate(-2%,1%)}40%{transform:translate(2%,-1%)}50%{transform:translate(-1%,2%)}60%{transform:translate(1%,-2%)}70%{transform:translate(-2%,-1%)}80%{transform:translate(2%,1%)}90%{transform:translate(-1%,2%)}}
+body::after{content:'';position:fixed;inset:0;z-index:4;pointer-events:none;background:rgba(255,255,255,0);animation:globalFlicker 12s infinite;}
+@keyframes globalFlicker{0%,97%,100%{background:rgba(0,0,0,0)}97.5%{background:rgba(0,0,0,0.08)}98%{background:rgba(0,0,0,0)}98.5%{background:rgba(0,0,0,0.05)}}
+#cursor{position:fixed;width:14px;height:14px;background:var(--blood-bright);border-radius:50% 50% 50% 0;transform:rotate(-45deg) translate(-50%,-50%);pointer-events:none;z-index:9999;mix-blend-mode:screen;transition:transform 0.05s;box-shadow:0 0 8px var(--blood-bright),0 0 16px rgba(200,0,30,0.5);}
+#cursor.click{transform:rotate(-45deg) translate(-50%,-50%) scale(1.8);}
+.trail-dot{position:fixed;width:5px;height:5px;background:var(--blood-mid);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);}
+#transition-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:var(--blood);z-index:500;transform:scaleX(0);transform-origin:left;pointer-events:none;}
+#transition-overlay.active{animation:overlayIn 0.5s cubic-bezier(0.77,0,0.18,1) forwards;}
+#transition-overlay.out{animation:overlayOut 0.5s cubic-bezier(0.77,0,0.18,1) forwards;}
+@keyframes overlayIn{0%{transform:scaleX(0);transform-origin:left}100%{transform:scaleX(1);transform-origin:left}}
+@keyframes overlayOut{0%{transform:scaleX(1);transform-origin:right}100%{transform:scaleX(0);transform-origin:right}}
+.page{position:fixed;top:0;left:0;width:100%;height:100%;z-index:10;display:none;opacity:0;transition:opacity 0.4s;overflow:hidden;}
+.page.active{display:flex;opacity:1;}
+#loader{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--void);z-index:600;gap:30px;}
+.loader-symbol{width:120px;height:120px;}
+.loader-symbol svg{width:100%;height:100%;animation:spinSlow 8s linear infinite;}
+@keyframes spinSlow{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.loader-bar{width:200px;height:2px;background:rgba(139,0,0,0.2);border-radius:2px;overflow:hidden;}
+.loader-fill{height:100%;background:linear-gradient(90deg,var(--blood),var(--blood-bright));animation:loaderFill 2s ease-in-out forwards;box-shadow:0 0 10px var(--blood-bright);}
+@keyframes loaderFill{0%{width:0%}100%{width:100%}}
+.loader-text{font-family:var(--font-sub);font-size:11px;letter-spacing:6px;color:var(--blood-mid);animation:flicker 1.5s infinite;}
+@keyframes flicker{0%,100%{opacity:1}50%{opacity:0.6}}
+#landing{flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;}
+.landing-inner{position:relative;z-index:12;display:flex;flex-direction:column;align-items:center;gap:40px;opacity:0;animation:fadeReveal 1.5s ease-out 2.2s forwards;}
+@keyframes fadeReveal{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+.demonic-eye{width:clamp(180px,30vw,340px);height:clamp(180px,30vw,340px);position:relative;}
+.demonic-eye svg{width:100%;height:100%;filter:drop-shadow(0 0 20px rgba(200,0,20,0.7)) drop-shadow(0 0 50px rgba(139,0,0,0.4));animation:eyePulse 3s ease-in-out infinite;}
+@keyframes eyePulse{0%,100%{filter:drop-shadow(0 0 20px rgba(200,0,20,0.7)) drop-shadow(0 0 50px rgba(139,0,0,0.4))}50%{filter:drop-shadow(0 0 40px rgba(200,0,20,1)) drop-shadow(0 0 80px rgba(139,0,0,0.7)) drop-shadow(0 0 120px rgba(200,0,50,0.3))}}
+.glitch-target{position:relative;display:inline-block;}
+.glitch-active{animation:titleGlitchOnce 0.6s forwards !important;}
+@keyframes titleGlitchOnce{0%{transform:none;filter:none;clip-path:none}15%{transform:translate(4px,0) skewX(2deg);filter:hue-rotate(90deg) brightness(1.4);clip-path:inset(20% 0 50% 0)}30%{transform:translate(-4px,0) skewX(-2deg);filter:hue-rotate(-90deg);clip-path:inset(55% 0 10% 0)}45%{transform:translate(2px,-1px);filter:brightness(2);clip-path:none}60%{transform:translate(-2px,1px);filter:hue-rotate(180deg);clip-path:inset(70% 0 5% 0)}80%{transform:translate(1px,0);filter:none;clip-path:none}100%{transform:none;filter:none;clip-path:none}}
+.landing-title{font-family:var(--font-title);font-size:clamp(28px,5vw,64px);font-weight:900;color:var(--blood-bright);text-shadow:0 0 30px var(--blood-glow),0 0 60px rgba(200,0,20,0.3);letter-spacing:8px;line-height:1.2;}
+.landing-sub{font-family:var(--font-body);font-style:italic;font-size:clamp(14px,2vw,22px);color:var(--parchment-dark);letter-spacing:2px;max-width:500px;line-height:1.8;text-shadow:0 0 20px rgba(200,0,20,0.3);}
+.enter-btn{font-family:var(--font-sub);font-size:13px;letter-spacing:6px;color:var(--parchment);background:transparent;border:1px solid var(--blood-mid);padding:16px 40px;cursor:none;position:relative;overflow:hidden;transition:all 0.4s;text-transform:uppercase;}
+.enter-btn::before{content:'';position:absolute;inset:0;background:var(--blood);transform:scaleX(0);transform-origin:left;transition:transform 0.4s cubic-bezier(0.77,0,0.18,1);}
+.enter-btn:hover::before{transform:scaleX(1);}
+.enter-btn:hover{color:#fff;border-color:var(--blood-bright);box-shadow:0 0 30px var(--blood-glow),0 0 60px rgba(200,0,20,0.2);}
+.enter-btn span{position:relative;z-index:1;}
+.blood-drops{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.blood-drop{position:absolute;top:-20px;width:2px;background:linear-gradient(to bottom,transparent,var(--blood-mid));border-radius:0 0 50% 50%;animation:dropFall linear infinite;opacity:0.5;}
+@keyframes dropFall{from{transform:translateY(-20px);opacity:0}10%{opacity:0.6}90%{opacity:0.3}to{transform:translateY(110vh);opacity:0}}
+.corner-rune{position:absolute;font-family:var(--font-sub);font-size:10px;color:rgba(139,0,0,0.4);letter-spacing:3px;}
+.corner-rune.tl{top:20px;left:20px}.corner-rune.tr{top:20px;right:20px}.corner-rune.bl{bottom:20px;left:20px}.corner-rune.br{bottom:20px;right:20px}
+.rune-line{position:absolute;background:linear-gradient(90deg,transparent,rgba(139,0,0,0.3),transparent);height:1px;}
+.rune-line.top{top:60px;left:0;right:0}.rune-line.bottom{bottom:60px;left:0;right:0}
+#main{flex-direction:column;align-items:center;justify-content:center;padding:20px;}
+.menu-header{text-align:center;margin-bottom:30px;z-index:12;}
+.menu-title{font-family:var(--font-title);font-size:clamp(20px,4vw,44px);font-weight:900;color:var(--blood-bright);letter-spacing:10px;text-shadow:0 0 20px var(--blood-glow);}
+.menu-subtitle{font-family:var(--font-sub);font-size:clamp(9px,1.2vw,12px);letter-spacing:8px;color:var(--parchment-dark);margin-top:6px;}
+.menu-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:20px 30px;align-items:center;z-index:12;max-width:900px;width:100%;}
+.menu-left{display:flex;flex-direction:column;gap:12px;align-items:flex-end;}
+.menu-right{display:flex;flex-direction:column;gap:12px;align-items:flex-start;}
+.menu-center{display:flex;align-items:center;justify-content:center;}
+.eye-btn-wrapper{position:relative;width:clamp(130px,18vw,200px);height:clamp(130px,18vw,200px);cursor:none;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.eye-btn{width:100%;height:100%;position:relative;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.eye-btn .eye-svg{width:85%;height:85%;filter:drop-shadow(0 0 12px rgba(200,0,20,0.5)) drop-shadow(0 0 30px rgba(139,0,0,0.3));transition:filter 0.3s;animation:eyeIdleFloat 4s ease-in-out infinite;position:relative;z-index:2;}
+@keyframes eyeIdleFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.03)}}
+.eye-btn-wrapper:hover .eye-btn .eye-svg{filter:drop-shadow(0 0 22px rgba(200,0,20,0.9)) drop-shadow(0 0 55px rgba(139,0,0,0.6));}
+.eye-progress-ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:108%;height:108%;pointer-events:none;z-index:20;overflow:visible;}
+.eye-progress-ring .ring-track{fill:none;stroke:rgba(139,0,0,0.18);stroke-width:3;}
+.eye-progress-ring .ring-fill{fill:none;stroke:var(--blood-bright);stroke-width:3.5;stroke-dasharray:408;stroke-dashoffset:408;stroke-linecap:round;transform-origin:center;transform:rotate(-90deg);filter:drop-shadow(0 0 6px rgba(255,0,20,1)) drop-shadow(0 0 12px rgba(200,0,20,0.8));transition:stroke-dashoffset 0.05s linear;}
+.eye-progress-ring .ring-tick{stroke:rgba(139,0,0,0.3);stroke-width:1;}
+.sword-blood-overlay{position:fixed;inset:0;pointer-events:none;z-index:450;opacity:0;transition:opacity 0.2s;}
+.sword-blood-overlay.active{opacity:1;}
+@keyframes holdGlitchA{0%{clip-path:inset(0 0 100% 0);transform:translate(0)}5%{clip-path:inset(15% 0 70% 0);transform:translate(-6px,2px)}10%{clip-path:inset(40% 0 35% 0);transform:translate(5px,-2px)}15%{clip-path:inset(65% 0 10% 0);transform:translate(-4px,1px)}20%{clip-path:inset(80% 0 2% 0);transform:translate(3px,0)}25%,100%{clip-path:inset(100% 0 0 0);transform:translate(0)}}
+@keyframes holdGlitchB{0%,30%{clip-path:inset(100% 0 0 0);transform:translate(0);opacity:0}35%{clip-path:inset(60% 0 20% 0);transform:translate(8px,0);opacity:0.7;filter:hue-rotate(180deg)}40%{clip-path:inset(20% 0 60% 0);transform:translate(-6px,2px);opacity:0.5}45%{clip-path:inset(80% 0 5% 0);transform:translate(4px,-1px);opacity:0.8}50%,100%{clip-path:inset(100% 0 0 0);transform:translate(0);opacity:0}}
+@keyframes screenGlitch{0%,100%{transform:translate(0);filter:none}10%{transform:translate(-4px,2px);filter:hue-rotate(90deg) brightness(1.2)}20%{transform:translate(4px,-1px);filter:hue-rotate(-90deg)}30%{transform:translate(-2px,3px);filter:brightness(1.5)}40%{transform:translate(3px,-2px);filter:hue-rotate(180deg) brightness(0.8)}50%{transform:translate(0);filter:none}}
+@keyframes scanLineFlash{0%,100%{opacity:0}50%{opacity:0.15}}
+.eye-btn-wrapper.holding .eye-btn .eye-svg{animation:eyeHoldPulse 0.25s ease-in-out infinite alternate;}
+@keyframes eyeHoldPulse{0%{filter:drop-shadow(0 0 18px rgba(200,0,20,0.9)) drop-shadow(0 0 45px rgba(139,0,0,0.8));transform:scale(1)}100%{filter:drop-shadow(0 0 40px rgba(255,0,30,1)) drop-shadow(0 0 90px rgba(200,0,0,1)) drop-shadow(0 0 140px rgba(255,0,30,0.5));transform:scale(1.08)}}
+#glitch-overlay-a,#glitch-overlay-b{position:fixed;inset:0;z-index:445;pointer-events:none;opacity:0;background:inherit;}
+#glitch-overlay-a.active{opacity:1;animation:holdGlitchA 0.18s steps(1) infinite;background:rgba(200,0,20,0.06);mix-blend-mode:screen;}
+#glitch-overlay-b.active{opacity:0;animation:holdGlitchB 0.22s steps(1) infinite 0.09s;background:rgba(0,200,200,0.04);mix-blend-mode:screen;}
+#scanlines-flash{position:fixed;inset:0;z-index:446;pointer-events:none;opacity:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(200,0,20,0.05) 2px,rgba(200,0,20,0.05) 4px);}
+#scanlines-flash.active{animation:scanLineFlash 0.12s steps(1) infinite;}
+#main.glitching{animation:screenGlitch 0.15s steps(1) infinite;}
+.eye-reveal-overlay{position:fixed;inset:0;z-index:460;pointer-events:none;opacity:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0);overflow:hidden;}
+.eye-reveal-overlay.active{pointer-events:all;}
+.eye-reveal-zoom{width:200px;height:200px;opacity:0;transform:scale(0.05);transform-origin:center center;will-change:transform,opacity;}
+.eye-reveal-zoom svg{width:100%;height:100%;filter:drop-shadow(0 0 50px rgba(255,0,20,1)) drop-shadow(0 0 100px rgba(200,0,0,0.8));}
+.eye-hold-label{position:absolute;bottom:-28px;font-family:var(--font-sub);font-size:8px;letter-spacing:5px;color:rgba(200,0,20,0.4);text-transform:uppercase;white-space:nowrap;animation:flickerSlow 6s infinite;pointer-events:none;}
+.nav-btn{display:flex;align-items:center;gap:14px;cursor:none;padding:10px 18px;border:1px solid rgba(139,0,0,0.2);background:rgba(13,0,10,0.7);position:relative;overflow:hidden;transition:all 0.3s;min-width:180px;max-width:220px;animation:btnFloat var(--float-duration,3s) ease-in-out infinite;animation-delay:var(--float-delay,0s);z-index:12;}
+@keyframes btnFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.nav-btn.left{flex-direction:row-reverse;}
+.nav-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(139,0,0,0.4),transparent);opacity:0;transition:opacity 0.3s;}
+.nav-btn:hover::before{opacity:1;}
+.nav-btn:hover{border-color:var(--blood-mid);box-shadow:0 0 20px rgba(139,0,0,0.4),inset 0 0 20px rgba(139,0,0,0.1);}
+.nav-btn:hover .btn-icon svg{filter:drop-shadow(0 0 8px var(--blood-bright));transform:scale(1.1);}
+.btn-icon{width:36px;height:36px;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.btn-icon svg{width:100%;height:100%;transition:all 0.3s;filter:drop-shadow(0 0 4px rgba(200,0,20,0.4));}
+.btn-text{display:flex;flex-direction:column;gap:2px;}
+.btn-label{font-family:var(--font-sub);font-size:10px;letter-spacing:4px;color:var(--blood-bright);text-transform:uppercase;}
+.btn-desc{font-family:var(--font-body);font-style:italic;font-size:12px;color:var(--parchment-dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px;}
+.nav-btn.left .btn-text{text-align:right;}
+.section-wrapper{width:100%;height:100%;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;padding:0;scrollbar-width:thin;scrollbar-color:var(--blood) transparent;}
+.section-wrapper::-webkit-scrollbar{width:4px}
+.section-wrapper::-webkit-scrollbar-track{background:transparent}
+.section-wrapper::-webkit-scrollbar-thumb{background:var(--blood);border-radius:4px}
+.section-header{padding:60px 40px 30px;border-bottom:1px solid rgba(139,0,0,0.2);position:relative;background:linear-gradient(to bottom,rgba(139,0,0,0.08),transparent);}
+.section-tag{font-family:var(--font-sub);font-size:9px;letter-spacing:8px;color:var(--blood-mid);text-transform:uppercase;margin-bottom:10px;}
+.section-title{font-family:var(--font-title);font-size:clamp(24px,4vw,52px);font-weight:900;color:var(--parchment);text-shadow:0 0 20px rgba(200,0,20,0.3);letter-spacing:4px;}
+.back-btn{position:fixed;top:20px;left:20px;font-family:var(--font-sub);font-size:10px;letter-spacing:4px;color:var(--blood-mid);cursor:none;z-index:50;padding:8px 16px;border:1px solid rgba(139,0,0,0.3);background:rgba(13,0,10,0.8);text-transform:uppercase;transition:all 0.3s;}
+.back-btn:hover{border-color:var(--blood-mid);color:var(--parchment);box-shadow:0 0 15px rgba(139,0,0,0.3);}
+.section-body{padding:40px 60px;max-width:900px;width:100%;margin:0 auto;flex:1;}
+@media(max-width:700px){.section-body{padding:30px 20px}.section-header{padding:60px 20px 20px}}
+.section-divider{display:flex;align-items:center;gap:20px;margin:30px 0;}
+.section-divider::before,.section-divider::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(139,0,0,0.5),transparent);}
+.section-divider span{font-family:var(--font-sub);font-size:10px;letter-spacing:4px;color:var(--blood-mid);text-transform:uppercase;white-space:nowrap;}
+p{line-height:1.9;font-size:17px;color:var(--parchment);margin-bottom:16px;}
+h3{font-family:var(--font-sub);font-size:14px;letter-spacing:4px;color:var(--blood-bright);text-transform:uppercase;margin:30px 0 15px;padding-bottom:8px;border-bottom:1px solid rgba(139,0,0,0.3);}
+.quote-block{border-left:2px solid var(--blood-mid);padding:15px 25px;margin:25px 0;background:rgba(139,0,0,0.05);font-style:italic;font-size:18px;color:var(--parchment-dark);}
+.trait-row{display:flex;flex-wrap:wrap;gap:10px;margin:15px 0;}
+.trait-tag{font-family:var(--font-sub);font-size:10px;letter-spacing:3px;color:var(--blood-bright);border:1px solid rgba(139,0,0,0.4);padding:6px 14px;text-transform:uppercase;background:rgba(139,0,0,0.08);transition:all 0.3s;}
+.trait-tag:hover{background:rgba(139,0,0,0.2);box-shadow:0 0 10px rgba(139,0,0,0.3);}
+.obj-block{margin:25px 0;padding:20px 25px;border:1px solid rgba(139,0,0,0.2);background:rgba(13,0,10,0.5);position:relative;}
+.obj-block::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,var(--blood),transparent);}
+.obj-title{font-family:var(--font-sub);font-size:11px;letter-spacing:5px;color:var(--blood-bright);text-transform:uppercase;margin-bottom:12px;}
+.obj-list{list-style:none;display:flex;flex-direction:column;gap:8px;}
+.obj-list li{font-size:16px;color:var(--parchment-dark);padding-left:20px;position:relative;line-height:1.6;}
+.obj-list li::before{content:'—';position:absolute;left:0;color:var(--blood-mid);font-size:14px;}
+.hrp-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:20px 0;}
+@media(max-width:600px){.hrp-grid{grid-template-columns:1fr}}
+.hrp-card{border:1px solid rgba(139,0,0,0.2);padding:16px 20px;background:rgba(13,0,10,0.5);}
+.hrp-label{font-family:var(--font-sub);font-size:9px;letter-spacing:5px;color:var(--blood-mid);text-transform:uppercase;margin-bottom:6px;}
+.hrp-value{font-size:15px;color:var(--parchment);line-height:1.6;}
+.power-card{margin:20px 0;padding:22px 25px;border:1px solid rgba(139,0,0,0.25);background:rgba(13,0,10,0.6);position:relative;overflow:hidden;transition:all 0.3s;}
+.power-card::after{content:'';position:absolute;top:0;right:0;width:60px;height:60px;background:radial-gradient(circle at top right,rgba(139,0,0,0.2),transparent 70%);}
+.power-card:hover{border-color:var(--blood-mid);box-shadow:0 0 20px rgba(139,0,0,0.2);}
+.power-name{font-family:var(--font-sub);font-size:12px;letter-spacing:5px;color:var(--blood-bright);text-transform:uppercase;margin-bottom:10px;}
+.power-name span{font-style:italic;font-family:var(--font-body);font-size:11px;color:var(--parchment-dark);letter-spacing:2px;margin-left:10px;}
+.stat-row{display:flex;align-items:center;gap:12px;margin:8px 0;}
+.stat-label{font-family:var(--font-sub);font-size:9px;letter-spacing:3px;color:var(--parchment-dark);text-transform:uppercase;min-width:90px;}
+.stat-bar{flex:1;height:2px;background:rgba(139,0,0,0.15);border-radius:2px;overflow:hidden;}
+.stat-fill{height:100%;background:linear-gradient(90deg,var(--blood),var(--blood-bright));box-shadow:0 0 6px var(--blood-mid);transition:width 1.5s cubic-bezier(0.2,0,0.4,1);}
+.blood-line{width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(139,0,0,0.4),rgba(200,0,20,0.2),transparent);margin:30px 0;}
+.appear{opacity:0;transform:translateY(20px);transition:opacity 0.8s,transform 0.8s;}
+.appear.visible{opacity:1;transform:translateY(0);}
+/* SECRET */
+#section-secret{background:var(--void);z-index:11;overflow:hidden;}
+#secret-inner{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;z-index:5;overflow-y:auto;overflow-x:hidden;padding:0 20px 48px;scrollbar-width:thin;scrollbar-color:var(--blood) transparent;}
+#secret-inner::-webkit-scrollbar{width:3px}
+#secret-inner::-webkit-scrollbar-thumb{background:var(--blood)}
+.reality-crack{position:absolute;pointer-events:none;opacity:0;animation:crackReveal var(--crack-dur,4s) ease-in-out infinite;animation-delay:var(--crack-delay,0s);}
+@keyframes crackReveal{0%,85%,100%{opacity:0}90%{opacity:0.6}95%{opacity:0.2}}
+#section-secret::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 70% at 50% 50%,transparent 0%,rgba(0,0,0,0.88) 100%);z-index:2;pointer-events:none;animation:vignetteBreath 6s ease-in-out infinite alternate;}
+@keyframes vignetteBreath{0%{background:radial-gradient(ellipse 70% 70% at 50% 50%,transparent 0%,rgba(0,0,0,0.88) 100%)}100%{background:radial-gradient(ellipse 52% 52% at 50% 50%,transparent 0%,rgba(0,0,0,0.96) 100%)}}
+#secret-aura{position:absolute;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(100,0,5,0.22) 0%,rgba(50,0,0,0.08) 50%,transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);animation:auraBreath 5s ease-in-out infinite alternate;pointer-events:none;z-index:1;}
+@keyframes auraBreath{0%{transform:translate(-50%,-50%) scale(0.85);opacity:0.5}100%{transform:translate(-50%,-50%) scale(1.25);opacity:1}}
+.secret-header{width:100%;max-width:880px;display:flex;flex-direction:column;align-items:center;padding:52px 20px 28px;position:relative;z-index:6;border-bottom:1px solid rgba(139,0,0,0.22);margin-bottom:32px;flex-shrink:0;}
+.secret-header::after{content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);width:70px;height:1px;background:var(--blood-bright);box-shadow:0 0 10px var(--blood-bright);}
+.secret-eyetag{font-family:var(--font-sub);font-size:9px;letter-spacing:10px;color:rgba(200,0,20,0.5);text-transform:uppercase;margin-bottom:12px;animation:flickerSlow 5s infinite;}
+.secret-eyetag::before,.secret-eyetag::after{content:'  ⧖  ';color:rgba(200,0,20,0.3);}
+.secret-main-title{font-family:var(--font-title);font-size:clamp(24px,4.5vw,54px);font-weight:900;color:var(--parchment);letter-spacing:6px;text-align:center;text-shadow:0 0 40px rgba(200,0,20,0.2);margin-bottom:12px;position:relative;}
+.secret-main-title::before{content:attr(data-text);position:absolute;inset:0;color:var(--blood-bright);opacity:0;animation:titleGhostFlicker 9s infinite;clip-path:inset(40% 0 40% 0);transform:translateX(3px);}
+@keyframes titleGhostFlicker{0%,88%,100%{opacity:0}90%{opacity:0.65;transform:translateX(3px)}92%{opacity:0;transform:translateX(-2px)}94%{opacity:0.35}96%{opacity:0}}
+.secret-subtitle{font-family:var(--font-body);font-style:italic;font-size:clamp(13px,1.5vw,16px);color:rgba(168,144,128,0.5);text-align:center;letter-spacing:1px;max-width:420px;line-height:1.8;}
+.secret-sigil-zone{display:flex;flex-direction:column;align-items:center;z-index:6;position:relative;margin-bottom:28px;flex-shrink:0;}
+.secret-sigil-svg{width:clamp(100px,14vw,148px);height:clamp(100px,14vw,148px);filter:drop-shadow(0 0 12px rgba(200,0,20,0.38)) drop-shadow(0 0 36px rgba(100,0,0,0.22));animation:sigilBreath 5s ease-in-out infinite;}
+@keyframes sigilBreath{0%,100%{filter:drop-shadow(0 0 10px rgba(200,0,20,0.32)) drop-shadow(0 0 30px rgba(100,0,0,0.18));transform:scale(1)}50%{filter:drop-shadow(0 0 24px rgba(200,0,20,0.68)) drop-shadow(0 0 60px rgba(139,0,0,0.42));transform:scale(1.04)}}
+.sigil-drip-line{width:2px;height:22px;background:linear-gradient(to bottom,rgba(180,0,10,0.6),rgba(140,0,8,0.1));border-radius:0 0 50% 50%;margin-top:-2px;position:relative;}
+.sigil-drip-line::after{content:'';position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:rgba(160,0,10,0.7);animation:dripDrop 3s ease-in-out infinite;}
+@keyframes dripDrop{0%,100%{transform:translateX(-50%) translateY(0);opacity:0.8}80%{transform:translateX(-50%) translateY(10px);opacity:0.1}}
+.path-duality{display:grid;grid-template-columns:1fr 52px 1fr;width:100%;max-width:840px;z-index:6;position:relative;align-items:stretch;flex-shrink:0;}
+@media(max-width:620px){.path-duality{grid-template-columns:1fr;gap:16px}.path-separator{display:none}}
+.path-separator{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;gap:0;}
+.path-separator::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:1px;background:linear-gradient(to bottom,transparent,rgba(139,0,0,0.45) 25%,rgba(200,0,20,0.65) 50%,rgba(139,0,0,0.45) 75%,transparent);}
+.sep-rune{font-family:var(--font-sub);font-size:9px;color:rgba(200,0,20,0.55);letter-spacing:2px;writing-mode:vertical-rl;text-orientation:mixed;position:relative;z-index:1;animation:flickerSlow 4s infinite;background:var(--void);padding:8px 0;}
+.path-card{border:1px solid rgba(120,0,0,0.3);background:linear-gradient(160deg,rgba(10,0,6,0.92) 0%,rgba(5,0,3,0.96) 100%);padding:28px 26px 24px;cursor:none;position:relative;overflow:hidden;transition:all 0.45s cubic-bezier(0.2,0,0.3,1);display:flex;flex-direction:column;gap:14px;}
+.path-card .corner-tl,.path-card .corner-br{position:absolute;width:20px;height:20px;transition:all 0.4s;pointer-events:none;}
+.path-card .corner-tl{top:8px;left:8px;border-top:1px solid rgba(139,0,0,0.45);border-left:1px solid rgba(139,0,0,0.45);}
+.path-card .corner-br{bottom:8px;right:8px;border-bottom:1px solid rgba(139,0,0,0.45);border-right:1px solid rgba(139,0,0,0.45);}
+.path-card:hover .corner-tl,.path-card:hover .corner-br{width:30px;height:30px;}
+.path-card.path-espoir:hover .corner-tl,.path-card.path-espoir:hover .corner-br{border-color:rgba(220,90,20,0.7);}
+.path-card.path-desespoir:hover .corner-tl,.path-card.path-desespoir:hover .corner-br{border-color:rgba(220,0,20,0.7);}
+.path-card-topline{position:absolute;top:0;left:0;right:0;height:2px;opacity:0.3;transition:opacity 0.4s;}
+.path-card.path-espoir .path-card-topline{background:linear-gradient(90deg,transparent,rgba(220,90,20,0.9),transparent);}
+.path-card.path-desespoir .path-card-topline{background:linear-gradient(90deg,transparent,rgba(200,0,20,0.9),transparent);}
+.path-card:hover .path-card-topline{opacity:1;}
+.path-card-bg{position:absolute;inset:0;opacity:0;transition:opacity 0.5s;pointer-events:none;}
+.path-card.path-espoir .path-card-bg{background:radial-gradient(ellipse 90% 55% at 50% 105%,rgba(160,45,0,0.16) 0%,transparent 70%);}
+.path-card.path-desespoir .path-card-bg{background:radial-gradient(ellipse 90% 55% at 50% 105%,rgba(80,0,0,0.24) 0%,transparent 70%);}
+.path-card:hover .path-card-bg{opacity:1;}
+.path-card:hover{transform:translateY(-5px);}
+.path-card.path-espoir:hover{border-color:rgba(210,80,15,0.55);box-shadow:0 18px 60px rgba(180,60,0,0.28);}
+.path-card.path-desespoir:hover{border-color:rgba(180,0,0,0.55);box-shadow:0 18px 60px rgba(120,0,0,0.38);}
+.path-card-icon{width:48px;height:48px;flex-shrink:0;}
+.path-card-icon svg{width:100%;height:100%;transition:filter 0.3s,transform 0.3s;}
+.path-card:hover .path-card-icon svg{transform:scale(1.1);}
+.path-card.path-espoir:hover .path-card-icon svg{filter:drop-shadow(0 0 12px rgba(230,100,30,0.9));}
+.path-card.path-desespoir:hover .path-card-icon svg{filter:drop-shadow(0 0 12px rgba(210,0,10,0.9));}
+.path-card-tag{font-family:var(--font-sub);font-size:8px;letter-spacing:8px;text-transform:uppercase;margin-bottom:2px;}
+.path-card.path-espoir .path-card-tag{color:rgba(210,80,15,0.6);}
+.path-card.path-desespoir .path-card-tag{color:rgba(190,0,15,0.55);}
+.path-card-title{font-family:var(--font-title);font-size:clamp(15px,2vw,20px);font-weight:900;letter-spacing:3px;text-transform:uppercase;color:var(--parchment);line-height:1.2;transition:all 0.3s;}
+.path-card.path-espoir:hover .path-card-title{color:#FFA070;text-shadow:0 0 18px rgba(220,90,20,0.5);}
+.path-card.path-desespoir:hover .path-card-title{color:#FF5050;text-shadow:0 0 18px rgba(200,0,10,0.6);}
+.path-card-divider{height:1px;background:linear-gradient(90deg,transparent,rgba(100,0,0,0.5),transparent);}
+.path-card.path-espoir .path-card-divider{background:linear-gradient(90deg,transparent,rgba(160,50,0,0.45),transparent);}
+.path-card-desc{font-family:var(--font-body);font-style:italic;font-size:clamp(12px,1.35vw,14px);color:rgba(168,144,128,0.6);line-height:1.75;}
+.path-card-cta{margin-top:auto;padding-top:12px;font-family:var(--font-sub);font-size:8px;letter-spacing:5px;text-transform:uppercase;display:flex;align-items:center;gap:8px;border-top:1px solid rgba(100,0,0,0.18);transition:all 0.35s;}
+.path-card.path-espoir .path-card-cta{color:rgba(200,75,15,0.45);}
+.path-card.path-desespoir .path-card-cta{color:rgba(170,0,0,0.45);}
+.path-card:hover .path-card-cta{letter-spacing:7px;}
+.path-card.path-espoir:hover .path-card-cta{color:rgba(230,110,40,0.95);}
+.path-card.path-desespoir:hover .path-card-cta{color:rgba(220,0,20,0.95);}
+.path-card-cta::after{content:'→';transition:transform 0.3s;}
+.path-card:hover .path-card-cta::after{transform:translateX(6px);}
+.secret-warning{position:relative;margin-top:26px;flex-shrink:0;font-family:var(--font-sub);font-size:9px;letter-spacing:6px;color:rgba(139,0,0,0.4);text-transform:uppercase;animation:flickerSlow 4s infinite;z-index:6;}
+.secret-drip-bar{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(180,0,10,0.35) 20%,rgba(200,0,20,0.55) 50%,rgba(180,0,10,0.35) 80%,transparent);pointer-events:none;z-index:6;}
+.secret-drip-top{top:58px}.secret-drip-bottom{bottom:58px}
+#section-espoir .section-title{color:#FF8060}
+#section-espoir .quote-block{border-color:#FF8060}
+#section-desespoir .section-title{animation:desespGlitch 3s infinite}
+@keyframes desespGlitch{0%,90%,100%{transform:none;filter:none;text-shadow:0 0 20px rgba(200,0,20,0.3)}92%{transform:translate(4px,0);filter:hue-rotate(180deg);clip-path:inset(20% 0 50% 0)}94%{transform:translate(-4px,0);filter:hue-rotate(-90deg);clip-path:inset(60% 0 5% 0)}96%{transform:none;filter:none;clip-path:none}}
+.ghost-eye{position:fixed;width:6px;height:6px;background:var(--blood-bright);border-radius:50%;box-shadow:0 0 10px var(--blood-bright);pointer-events:none;animation:eyeBlink var(--blink-dur,4s) ease-in-out infinite;animation-delay:var(--blink-delay,0s);}
+@keyframes eyeBlink{0%,85%,100%{opacity:0}90%,95%{opacity:0.8}}
+.desp-shake{animation:shake 8s infinite}
+@keyframes shake{0%,95%,100%{transform:none}96%{transform:translate(1px,1px)}97%{transform:translate(-1px,-1px)}98%{transform:translate(1px,-1px)}99%{transform:translate(-1px,1px)}}
+.power-card.locked{opacity:0.45;border-style:dashed;filter:grayscale(0.3);}
+.power-card.locked .power-name{color:rgba(200,0,20,0.45);}
+@media(max-width:760px){.menu-grid{grid-template-columns:1fr;grid-template-rows:auto auto auto}.menu-left,.menu-right{align-items:center}.menu-left .nav-btn,.menu-right .nav-btn{flex-direction:row;text-align:left}.menu-left .nav-btn .btn-text{text-align:left}.menu-center{order:-1}.eye-btn-wrapper{width:90px;height:90px;}}
+.blood-splat-particle{position:fixed;border-radius:50%;pointer-events:none;z-index:455;background:radial-gradient(circle,#CC0010 0%,#7a0008 60%,transparent 100%);transform:scale(0);}
+@keyframes chromaShiftA{0%,100%{transform:translate(0);opacity:0}15%{transform:translate(-14px,0);opacity:0.4}30%{transform:translate(9px,2px);opacity:0.3}45%{transform:translate(-7px,-3px);opacity:0.45}60%{transform:translate(0);opacity:0}}
+@keyframes chromaShiftB{0%,100%{transform:translate(0);opacity:0}20%{transform:translate(12px,0);opacity:0.35}40%{transform:translate(-9px,2px);opacity:0.25}55%{transform:translate(5px,-2px);opacity:0.4}70%{transform:translate(0);opacity:0}}
+@keyframes staticNoise{0%,100%{opacity:0}30%,70%{opacity:0.09}50%{opacity:0.16}}
+@keyframes dataMosh{0%{transform:skewX(0deg);filter:none}2%{transform:skewX(9deg);filter:hue-rotate(90deg) brightness(2.2)}4%{transform:skewX(-7deg);filter:hue-rotate(-90deg) brightness(0.4)}6%{transform:skewX(4deg);filter:brightness(0.3) saturate(3)}8%,100%{transform:skewX(0deg);filter:none}}
+#chroma-a,#chroma-b{position:fixed;inset:0;pointer-events:none;z-index:447;mix-blend-mode:screen;opacity:0;}
+#chroma-a{background:rgba(255,0,0,0.06);}#chroma-b{background:rgba(0,50,255,0.05);}
+#chroma-a.active{animation:chromaShiftA 0.16s steps(1) infinite;}
+#chroma-b.active{animation:chromaShiftB 0.2s steps(1) infinite 0.05s;}
+#static-overlay{position:fixed;inset:0;pointer-events:none;z-index:448;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,0,0,0.04) 0px,transparent 1px,transparent 3px,rgba(200,0,20,0.03) 4px);}
+#static-overlay.active{animation:staticNoise 0.08s steps(1) infinite;}
+#blood-vignette{position:fixed;inset:0;pointer-events:none;z-index:10;box-shadow:inset 0 0 0 rgba(160,0,0,0);transition:box-shadow 0.3s;}
+#fear-text{position:fixed;pointer-events:none;z-index:461;font-family:var(--font-sub);letter-spacing:8px;color:rgba(200,0,20,0);text-transform:uppercase;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;transition:color 0.08s;text-shadow:0 0 20px rgba(200,0,20,0.8);}
+.hold-datamosh{animation:dataMosh 0.25s steps(1) infinite !important;}
+@keyframes flickerSlow{0%,100%{opacity:1}30%{opacity:0.7}50%{opacity:0.3}70%{opacity:0.8}90%{opacity:0.5}}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="transition-overlay"></div>
+<canvas id="bg-canvas"></canvas>
+<div id="mist-overlay"></div>
+<canvas id="scratch-canvas"></canvas>
+<svg id="grain" xmlns="http://www.w3.org/2000/svg"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#noise)" opacity="1"/></svg>
+<div class="sword-blood-overlay" id="swordBloodOverlay"><canvas id="bloodSplatCanvas" style="width:100%;height:100%;position:absolute;inset:0"></canvas></div>
+<div id="glitch-overlay-a"></div><div id="glitch-overlay-b"></div><div id="scanlines-flash"></div>
+<div id="chroma-a"></div><div id="chroma-b"></div><div id="static-overlay"></div>
+<div id="blood-vignette"></div><div id="fear-text"></div>
+<div class="eye-reveal-overlay" id="swordRevealOverlay">
+  <div class="eye-reveal-zoom" id="revealSword">
+    <svg viewBox="0 0 300 300" fill="none"><circle cx="150" cy="150" r="140" stroke="rgba(200,0,20,0.08)" stroke-width="1"/><path d="M20 150 Q80 55 150 50 Q220 55 280 150 Q220 245 150 250 Q80 245 20 150 Z" fill="rgba(18,0,0,0.97)" stroke="rgba(180,0,20,0.7)" stroke-width="1.5"/><circle cx="150" cy="150" r="68" fill="rgba(55,0,0,0.98)" stroke="rgba(200,0,20,0.6)" stroke-width="1.5"/><ellipse cx="150" cy="150" rx="20" ry="50" fill="rgba(0,0,0,0.99)"/><ellipse cx="140" cy="128" rx="5" ry="8" fill="rgba(200,30,30,0.18)"/><ellipse cx="150" cy="150" rx="80" ry="60" fill="url(#bigEyeGlow)" opacity="0.5"/><defs><radialGradient id="bigEyeGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="rgba(200,0,20,1)"/><stop offset="100%" stop-color="rgba(200,0,20,0)"/></radialGradient></defs></svg>
+  </div>
+</div>
+
+<!-- LOADER -->
+<div class="page active" id="loader">
+  <div class="loader-symbol"><svg viewBox="0 0 120 120" fill="none"><path d="M60 10 L70 45 L105 45 L77 67 L87 102 L60 80 L33 102 L43 67 L15 45 L50 45 Z" stroke="#8B0000" stroke-width="1" fill="none" opacity="0.6"/><path d="M60 22 L67 44 L91 44 L72 58 L79 80 L60 67 L41 80 L48 58 L29 44 L53 44 Z" stroke="#CC0000" stroke-width="0.5" fill="rgba(139,0,0,0.1)" opacity="0.8"/><circle cx="60" cy="60" r="8" fill="#8B0000" opacity="0.7"><animate attributeName="r" values="8;12;8" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.7;1;0.7" dur="2s" repeatCount="indefinite"/></circle><circle cx="60" cy="60" r="40" stroke="rgba(139,0,0,0.15)" stroke-width="0.5" fill="none"/></svg></div>
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+  <div class="loader-text">INITIALISATION DU SANCTUAIRE</div>
+</div>
+
+<!-- LANDING -->
+<div class="page" id="landing">
+  <div class="blood-drops" id="bloodDrops"></div>
+  <div class="corner-rune tl">血 • 呪</div><div class="corner-rune tr">加茂 • 鎌</div>
+  <div class="corner-rune bl">KAMO • SANG</div><div class="corner-rune br">MALÉDICTION</div>
+  <div class="rune-line top"></div><div class="rune-line bottom"></div>
+  <div class="landing-inner">
+    <div class="demonic-eye"><svg viewBox="0 0 300 300" fill="none"><path d="M60 150 Q150 70 240 150 Q150 230 60 150 Z" fill="rgba(30,0,0,0.9)" stroke="rgba(139,0,0,0.6)" stroke-width="1.5"/><circle cx="150" cy="150" r="42" fill="rgba(80,0,0,0.95)" stroke="rgba(200,0,20,0.5)" stroke-width="1"><animate attributeName="r" values="42;45;42" dur="3s" repeatCount="indefinite"/></circle><ellipse cx="150" cy="150" rx="10" ry="38" fill="#000"/><ellipse cx="140" cy="138" rx="4" ry="6" fill="rgba(255,100,80,0.15)"/></svg></div>
+    <div class="landing-title glitch-target">LIEBE KAMO</div>
+    <div class="landing-sub">« Une malédiction n'a pas besoin d'être comprise pour être crainte. »</div>
+    <button class="enter-btn" id="enterBtn"><span>⊕ ENTRER DANS LE SANCTUAIRE ⊕</span></button>
+  </div>
+</div>
+
+<!-- MAIN MENU -->
+<div class="page" id="main">
+  <div class="menu-header"><div class="menu-title glitch-target">LIEBE KAMO</div><div class="menu-subtitle">CANDIDATURE — CLAN KAMO — SANCTUAIRE MAUDIT</div></div>
+  <div class="menu-grid">
+    <div class="menu-left">
+      <div class="nav-btn left" style="--float-duration:3.2s;--float-delay:0s" onclick="goTo('histoire')">
+        <div class="btn-icon"><svg viewBox="0 0 40 40" fill="none"><ellipse cx="20" cy="22" rx="16" ry="11" stroke="rgba(139,0,0,0.4)" stroke-width="0.8"/><ellipse cx="20" cy="22" rx="8" ry="8" fill="rgba(80,0,0,0.8)" stroke="#8B0000" stroke-width="1"/><ellipse cx="20" cy="22" rx="3" ry="7" fill="#000"/><ellipse cx="17" cy="19" rx="1.5" ry="2" fill="rgba(200,50,50,0.2)"/></svg></div>
+        <div class="btn-text"><div class="btn-label">HISTOIRE</div><div class="btn-desc">L'enfant du vide</div></div>
+      </div>
+      <div class="nav-btn left" style="--float-duration:2.8s;--float-delay:0.4s" onclick="goTo('objectifs')">
+        <div class="btn-icon"><svg viewBox="0 0 40 40" fill="none"><path d="M20 4 L22 20 L36 28 L20 22 L4 28 L18 20 Z" fill="rgba(80,0,0,0.7)" stroke="#8B0000" stroke-width="1"/><path d="M20 22 L20 38" stroke="rgba(139,0,0,0.5)" stroke-width="1.5" stroke-linecap="round"/><circle cx="20" cy="20" r="3" fill="#CC0000"/></svg></div>
+        <div class="btn-text"><div class="btn-label">OBJECTIFS</div><div class="btn-desc">La voie du sang</div></div>
+      </div>
+      <div class="nav-btn left" style="--float-duration:3.5s;--float-delay:0.8s" onclick="goTo('apparence')">
+        <div class="btn-icon"><svg viewBox="0 0 40 40" fill="none"><path d="M20 5 C12 5 8 12 8 18 C8 28 14 34 20 36 C26 34 32 28 32 18 C32 12 28 5 20 5 Z" fill="rgba(60,0,0,0.7)" stroke="rgba(139,0,0,0.6)" stroke-width="0.8"/><circle cx="15" cy="18" r="2" fill="rgba(139,0,0,0.5)"/><circle cx="25" cy="18" r="2" fill="rgba(139,0,0,0.5)"/><path d="M14 25 Q20 28 26 25" stroke="rgba(200,0,20,0.4)" stroke-width="0.6" fill="none"/></svg></div>
+        <div class="btn-text"><div class="btn-label">APPARENCE</div><div class="btn-desc">Le corps maudit</div></div>
+      </div>
+      <div class="nav-btn left" style="--float-duration:3s;--float-delay:1.2s" onclick="goTo('caractere')">
+        <div class="btn-icon"><svg viewBox="0 0 40 40" fill="none"><path d="M20 34 C20 34 6 24 6 14 C6 9 10 6 14 6 C17 6 20 8 20 8 C20 8 23 6 26 6 C30 6 34 9 34 14 C34 24 20 34 20 34Z" fill="rgba(80,0,0,0.8)" stroke="#8B0000" stroke-width="1"><animate attributeName="d" values="M20 34 C20 34 6 24 6 14 C6 9 10 6 14 6 C17 6 20 8 20 8 C20 8 23 6 26 6 C30 6 34 9 34 14 C34 24 20 34 20 34Z;M20 36 C20 36 5 25 5 14 C5 8 10 5 14 5 C17 5 20 7 20 7 C20 7 23 5 26 5 C30 5 35 8 35 14 C35 25 20 36 20 36Z;M20 34 C20 34 6 24 6 14 C6 9 10 6 14 6 C17 6 20 8 20 8 C20 8 23 6 26 6 C30 6 34 9 34 14 C34 24 20 34 20 34Z" dur="1.5s" repeatCount="indefinite"/></path></svg></div>
+        <div class="btn-text"><div class="btn-label">CARACTÈRE</div><div class="btn-desc">L'âme brisée</div></div>
+      </div>
+    </div>
+    <div class="menu-center">
+      <div class="eye-btn-wrapper" id="swordBtnWrapper">
+        <div class="eye-btn" id="swordBtn">
+          <svg class="eye-progress-ring" id="swordRing" viewBox="0 0 220 220" overflow="visible"><g id="ringTicks"></g><circle class="ring-track" cx="110" cy="110" r="105"/><circle class="ring-fill" id="swordRingCircle" cx="110" cy="110" r="65"/></svg>
+          <svg class="eye-svg" viewBox="0 0 300 300" fill="none"><path d="M22 150 Q82 58 150 53 Q218 58 278 150 Q218 242 150 247 Q82 242 22 150 Z" fill="rgba(15,0,0,0.98)" stroke="rgba(160,0,20,0.65)" stroke-width="1.5"/><circle cx="150" cy="150" r="65" fill="rgba(50,0,0,0.98)" stroke="rgba(190,0,20,0.6)" stroke-width="1.5"/><ellipse cx="150" cy="150" rx="18" ry="48" fill="rgba(0,0,0,1)"/><ellipse cx="141" cy="130" rx="4.5" ry="7" fill="rgba(190,30,30,0.2)"/><ellipse cx="150" cy="150" rx="75" ry="55" fill="url(#eyeBtnGlow)" opacity="0.4"/><ellipse cx="150" cy="150" rx="10" ry="30" fill="rgba(180,0,10,0.08)"><animate attributeName="ry" values="30;35;30" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.08;0.18;0.08" dur="3s" repeatCount="indefinite"/></ellipse><defs><radialGradient id="eyeBtnGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="rgba(200,0,20,1)"/><stop offset="100%" stop-color="rgba(200,0,20,0)"/></radialGradient></defs></svg>
+        </div>
+        <div class="eye-hold-label" id="swordHoldLabel">— MAINTENIR —</div>
+      </div>
+    </div>
+    <div class="menu-right">
+      <div class="nav-btn" style="--float-duration:3.4s;--float-delay:0.2s" onclick="goTo('pouvoirs')">
+        <div class="btn-icon"><svg viewBox="0 0 40 40" fill="none"><path d="M20 20 C20 20 4 10 6 2 C10 10 12 8 16 14 C14 8 18 4 20 2 C22 4 26 8 24 14 C28 8 30 10 34 2 C36 10 20 20 20 20 Z" fill="rgba(80,0,0,0.8)" stroke="#8B0000" stroke-width="0.8"/><path d="M20 20 C20 20 4 30 6 38 C10 30 12 32 16 26 C14 32 18 36 20 38 C22 36 26 32 24 26 C28 32 30 30 34 38 C36 30 20 20 20 20 Z" fill="rgba(80,0,0,0.8)" stroke="#8B0000" stroke-width="0.8"/><circle cx="20" cy="20" r="3" fill="#CC0000"/></svg></div>
+        <div class="btn-text"><div class="btn-label">POUVOIRS</div><div class="btn-desc">Art des Hématies</div></div>
+      </div>
+      <div class="nav-btn" style="--float-duration:3.1s;--float-delay:0.6s" onclick="goTo('hrp')">
+        <div class="btn-icon"><svg viewBox="0 0 40 40" fill="none"><path d="M10 6 C8 6 6 8 6 10 L6 30 C6 32 8 34 10 34 L30 34 C32 34 34 32 34 30 L34 10 C34 8 32 6 30 6 Z" fill="rgba(40,0,0,0.8)" stroke="rgba(139,0,0,0.5)" stroke-width="0.8"/><line x1="12" y1="16" x2="28" y2="16" stroke="rgba(200,0,20,0.4)" stroke-width="0.6"/><line x1="12" y1="21" x2="28" y2="21" stroke="rgba(200,0,20,0.3)" stroke-width="0.6"/><line x1="12" y1="26" x2="22" y2="26" stroke="rgba(200,0,20,0.25)" stroke-width="0.6"/><circle cx="20" cy="11" r="3" fill="rgba(139,0,0,0.5)"/></svg></div>
+        <div class="btn-text"><div class="btn-label">HRP</div><div class="btn-desc">Kaizo — Rayan</div></div>
+      </div>
+      <div class="nav-btn" style="--float-duration:2.9s;--float-delay:1s" onclick="goTo('relations')">
+        <div class="btn-icon"><svg viewBox="0 0 40 40" fill="none"><path d="M10 30 Q12 10 20 15 Q28 10 30 30" stroke="rgba(139,0,0,0.5)" stroke-width="0.8" fill="none"/><circle cx="10" cy="30" r="2.5" fill="rgba(139,0,0,0.6)" stroke="#8B0000" stroke-width="0.5"/><circle cx="30" cy="30" r="2.5" fill="rgba(139,0,0,0.6)" stroke="#8B0000" stroke-width="0.5"/><circle cx="20" cy="8" r="2.5" fill="rgba(139,0,0,0.6)" stroke="#8B0000" stroke-width="0.5"/></svg></div>
+        <div class="btn-text"><div class="btn-label">RELATIONS</div><div class="btn-desc">Les liens du sang</div></div>
+      </div>
+      <div class="nav-btn" style="--float-duration:3.6s;--float-delay:1.4s" onclick="goTo('vision')">
+        <div class="btn-icon"><svg viewBox="0 0 40 40" fill="none"><polygon points="20,4 22,14 32,10 25,18 35,22 25,22 29,32 20,26 11,32 15,22 5,22 15,18 8,10 18,14" fill="rgba(60,0,0,0.7)" stroke="rgba(139,0,0,0.6)" stroke-width="0.7"/><circle cx="20" cy="20" r="4" fill="rgba(200,0,20,0.5)"/><circle cx="20" cy="20" r="2" fill="#CC0000"><animate attributeName="r" values="2;3;2" dur="2s" repeatCount="indefinite"/></circle></svg></div>
+        <div class="btn-text"><div class="btn-label">VISION DU CLAN</div><div class="btn-desc">L'héritage Kamo</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HISTOIRE -->
+<div class="page" id="section-histoire">
+  <div class="back-btn" onclick="goTo('main')">← RETOUR</div>
+  <div class="section-wrapper">
+    <div class="section-header"><div class="section-tag">DOSSIER CONFIDENTIEL — CLAN KAMO</div><div class="section-title glitch-target">L'ENFANT DU VIDE</div></div>
+    <div class="section-body">
+      <div class="quote-block appear">« Liebe Kamo est né dans le silence et le rejet. »</div>
+      <p class="appear">Le jour de sa naissance, <strong style="color:var(--blood-bright)">Ren Kamo</strong> comprit immédiatement que quelque chose clochait chez son fils. Aucun flux d'énergie occulte. Rien. Le vide total.</p>
+      <p class="appear">Dans le clan Kamo, un enfant comme lui aurait dû mourir dès son premier souffle. Mais Ren ne le tua pas. Pas par compassion. Liebe était simplement son unique héritier. Alors il décida d'enterrer la vérité.</p>
+      <p class="appear">Aux yeux du clan, Liebe était un enfant malade envoyé à l'étranger pour recevoir des soins. Personne, à part Ren, ne savait que Liebe était né sans énergie occulte.</p>
+      <div class="section-divider appear"><span>L'EXIL</span></div>
+      <p class="appear">Encore bébé, Liebe fut abandonné en <strong style="color:var(--blood-bright)">Chine</strong>, dans un quartier pauvre et violent où même les adultes peinaient à survivre. Ren payait juste assez pour qu'il reste en vie. Rien de plus. Pas de famille. Pas d'éducation. Pas d'affection.</p>
+      <p class="appear"><em style="color:var(--parchment-dark)">Liebe grandit seul.</em></p>
+      <p class="appear">Très jeune, il apprit à voler pour manger, à mentir pour éviter les coups et à dormir avec un couteau caché sous ses vêtements. Personne ne lui apprit ce qu'était l'amour ou la gentillesse.</p>
+      <div class="section-divider appear"><span>L'ÉVEIL DE LA MALÉDICTION</span></div>
+      <p class="appear">À 8 ans, le peu qu'il lui restait d'humanité disparut. Le quartier où il vivait fut attaqué par des criminels. Liebe vit des gens se faire massacrer sous ses yeux. Il tenta de fuir… mais fut rattrapé et battu presque à mort.</p>
+      <div class="quote-block appear">« C'est là que la malédiction naquit. Ou peut-être qu'elle avait toujours été là. »</div>
+      <p class="appear">Un <strong style="color:var(--blood-bright)">esprit vengeur</strong> prit racine directement dans son corps. Pas à côté de lui. Pas derrière lui. <em>En lui.</em> Comme un parasite nourri par sa peur, sa haine et sa solitude.</p>
+      <div class="section-divider appear"><span>L'ÉVEIL OCCULTE</span></div>
+      <p class="appear">À 13 ans, tout explosa. Acculé par plusieurs fléaux, battu et laissé pour mort, Liebe céda complètement au désespoir enfoui en lui. L'esprit vengeur fusionna alors totalement avec son corps, provoquant l'éveil brutal de son <strong style="color:var(--blood-bright)">énergie occulte</strong>.</p>
+      <div class="quote-block appear">« C'est dans cet état que Liebe entra finalement à l'Académie d'Exorcisme de Tokyo : un enfant détruit avant même eu la chance de vivre. »</div>
+      <div class="blood-line appear"></div>
+    </div>
+  </div>
+</div>
+
+<!-- OBJECTIFS -->
+<div class="page" id="section-objectifs">
+  <div class="back-btn" onclick="goTo('main')">← RETOUR</div>
+  <div class="section-wrapper">
+    <div class="section-header"><div class="section-tag">AMBITIONS & DESSEINS</div><div class="section-title glitch-target">LA VOIE DU SANG</div></div>
+    <div class="section-body">
+      <h3 class="appear">COURT TERME</h3>
+      <div class="obj-block appear"><div class="obj-title">⚒ S'intéresser à la Forge</div><ul class="obj-list"><li>Trouver un maître forgeron.</li><li>Comparer les types de métal.</li><li>Étudier les réactions des humains portant une arme maudite.</li><li>Faire des expériences sur des cobayes.</li></ul></div>
+      <div class="obj-block appear"><div class="obj-title">⊗ Chercher la limite de l'énergie occulte</div><ul class="obj-list"><li>Mesurer à quel moment un exorciste perd le contrôle.</li><li>Observer ce qui se passe juste avant une malédiction incontrôlée.</li></ul></div>
+      <div class="obj-block appear"><div class="obj-title">⊕ S'intégrer dans son clan</div><ul class="obj-list"><li>Se faire des amis.</li><li>Rejoindre une ou des sections.</li><li>Se démarquer auprès des hauts gradés.</li></ul></div>
+      <div class="obj-block appear"><div class="obj-title">👁 Humaniser les Fléaux</div><ul class="obj-list"><li>Chercher des traces de personnalité, leur poser des questions absurdes ou au contraire très intéressantes.</li><li>Leur attribuer des comportements humains.</li><li>Comparer leurs réactions à celles d'un enfant ou d'un animal.</li><li>Émettre l'hypothèse que les fléaux sont des « miroirs sociaux ».</li></ul></div>
+      <div class="obj-block appear"><div class="obj-title">⏳ Étudier le Temps dans le Monde Occulte</div><ul class="obj-list"><li>Observer si le temps semble différent près d'un fléau.</li><li>Étudier les lieux maudits abandonnés.</li><li>Comparer souvenirs et perceptions.</li><li>Émettre l'idée que les fléaux ne vivent pas le temps comme les humains.</li></ul></div>
+      <div class="obj-block appear"><div class="obj-title">⚔ Prouver sa Valeur</div><ul class="obj-list"><li>Prouver sa valeur grâce à son clan de manière différente : par la gloire, la force, l'intelligence.</li><li>Transformer un échec en avantage.</li><li>Voir ce que les autres ne voient pas — les petits détails qui retournent une situation.</li><li>En sacrifiant sa propre évolution si cela doit aider le clan.</li></ul></div>
+      <h3 class="appear">MOYEN TERME</h3>
+      <div class="obj-block appear"><div class="obj-title">◉ Fonder une Organisation de Forgeron Occulte</div><ul class="obj-list"><li>Rassembler des forgerons partageant une même curiosité.</li><li>Fragmenter les informations pour éviter toute centralisation.</li></ul></div>
+      <div class="obj-block appear"><div class="obj-title">🗡 Identifier les Reliques et Armes Maudites</div><ul class="obj-list"><li>Étudier les aptitudes propres des armes maudites et des reliques.</li><li>Étudier si elles possèdent une conscience humaine ou fléau.</li><li>Rechercher l'origine de leur création pour émettre des hypothèses.</li><li>Observer leurs effets sur différents utilisateurs.</li><li>Comparer l'intensité selon le porteur.</li></ul></div>
+      <div class="obj-block appear"><div class="obj-title">🗺 Cartographier le Monde</div><ul class="obj-list"><li>Cartographier les zones occultes et les fléaux cachés.</li><li>Noter les anomalies géographiques, énergétiques ou temporelles.</li><li>Identifier les « zones à convergence » où l'énergie occulte est plus forte.</li><li>Faire participer des exorcistes pour enrichir la cartographie.</li></ul></div>
+      <div class="obj-block appear"><div class="obj-title">📖 Créer un Livre Passif</div><ul class="obj-list"><li>Comportement des fléaux, leur force, leur grade…</li><li>Les exorcistes puissants.</li><li>La cartographie du monde, les endroits étranges, les lieux anciens…</li><li>Les armes maudites et les reliques, leur utilité…</li><li>S'aider du clan et de certains exorcistes pour compléter cet ouvrage.</li></ul></div>
+      <div class="obj-block appear"><div class="obj-title">🩸 Entraînement — Maîtrise des Hématies</div><ul class="obj-list"><li>Créer une arme maudite en utilisant son sang.</li><li>Réussir à contrôler la chose qui vit en lui.</li></ul></div>
+      <h3 class="appear">LONG TERME</h3>
+      <div class="obj-block appear"><div class="obj-title">🩸 Clan Kamo — Devenir un Pilier</div><ul class="obj-list"><li>Faire du clan Kamo une référence en matière de connaissance maudite.</li><li>Faire en sorte que les autres clans aient peur de défier ou d'attaquer les Kamo.</li><li>Récolter toutes les reliques les plus puissantes au sein du clan.</li><li>Créer un réseau d'information discret pour les Kamo.</li><li>Exploiter les ressources rares pour l'utilité du clan.</li><li>Créer des alliances en cas de guerre.</li><li>Préserver les secrets et archives du clan.</li><li>Respecter et préserver l'héritage du clan.</li><li>Créer un système de surveillance occulte en cas d'intrusion.</li><li>Créer un programme de formation pour les nouveaux membres.</li><li>Étudier la psychologie des rivaux et alliés.</li><li>Optimiser l'utilisation des ressources du clan.</li><li>Construire un QG de secours en cas de guerre.</li><li><strong style="color:var(--blood-bright)">Devenir un pilier du clan.</strong></li></ul></div>
+      <div class="obj-block appear"><div class="obj-title">🗡 Reliques et Armes Maudites</div><ul class="obj-list"><li>Obtenir au moins deux armes maudites : une pour les expériences et une à usage personnel.</li><li>Obtenir le plus de reliques rares pour le clan et pour soi.</li><li>Faire des expériences sur les armes construites.</li><li>Faire participer des membres de clan ou des exorcistes compétents pour s'emparer de certaines reliques.</li></ul></div>
+      <div class="obj-block appear"><div class="obj-title">⚡ Pouvoir Occulte</div><ul class="obj-list"><li>Réussir à créer et imaginer des techniques occultes.</li><li>Réussir à changer les règles et terminer totalement son extension du territoire.</li><li>Obtenir une compréhension totale de l'énergie occulte.</li><li>Apprendre et étudier le sort d'inversion.</li><li>Apprendre le territoire simple et toutes les techniques occultes non innées.</li></ul></div>
+      <div class="obj-block appear"><div class="obj-title">⚒ La Forge — Apogée</div><ul class="obj-list"><li>Connaître absolument tout sur le monde occulte.</li><li>Prouver que la forge a sa place dans le monde occulte.</li><li>Savoir soigner, blesser, tuer et anéantir n'importe quoi avec une arme ou une relique.</li><li>Transformer une personne grâce à une arme maudite.</li><li>Créer des hybrides mi-humain mi-fléau avec une relique.</li><li>Avoir réussi à forger des armes ou des reliques.</li><li>Devenir un vrai grand Forgeron.</li><li>Créer la section Forgeron.</li></ul></div>
+      <div class="obj-block appear" style="border-color:rgba(200,0,20,0.4);background:rgba(30,0,0,0.6)"><div class="obj-title" style="color:var(--blood-bright)">🏫 Devenir Professeur Forgeron à l'École d'Exorcisme</div></div>
+      <div class="obj-block appear" style="border-color:rgba(200,0,20,0.4);background:rgba(30,0,0,0.6)"><div class="obj-title" style="color:var(--blood-bright)">👑 Devenir Directeur ou Sous-Directeur</div></div>
+      <div class="quote-block appear">« Pour le reste… tout se passera en RP. »</div>
+      <div class="blood-line appear"></div>
+    </div>
+  </div>
+</div>
+
+<!-- APPARENCE -->
+<div class="page" id="section-apparence">
+  <div class="back-btn" onclick="goTo('main')">← RETOUR</div>
+  <div class="section-wrapper">
+    <div class="section-header"><div class="section-tag">DOSSIER PHYSIQUE</div><div class="section-title glitch-target">LE CORPS MAUDIT</div></div>
+    <div class="section-body">
+      <div class="hrp-grid appear">
+        <div class="hrp-card"><div class="hrp-label">Nom complet</div><div class="hrp-value" style="font-family:var(--font-title);color:var(--blood-bright);font-size:18px">Liebe Kamo</div></div>
+        <div class="hrp-card"><div class="hrp-label">Âge</div><div class="hrp-value">14 ans</div></div>
+        <div class="hrp-card"><div class="hrp-label">Taille</div><div class="hrp-value" style="color:var(--blood-bright)">1m70 — Grand pour son âge</div></div>
+        <div class="hrp-card"><div class="hrp-label">Sort Inné</div><div class="hrp-value" style="font-family:var(--font-sub);color:var(--blood-bright);letter-spacing:3px">L'ART DES HÉMATIES</div></div>
+        <div class="hrp-card"><div class="hrp-label">Corpulence</div><div class="hrp-value">Mince, musculature discrète forgée par des années de survie</div></div>
+        <div class="hrp-card"><div class="hrp-label">Silhouette</div><div class="hrp-value">Épaules légèrement voûtées, posture de quelqu'un qui observe avant d'agir</div></div>
+      </div>
+      <div class="section-divider appear"><span>DESCRIPTION</span></div>
+      <div class="quote-block appear">Liebe est plutôt grand pour son âge. Ses cheveux mi-longs, <strong style="color:var(--blood-bright)">noir et rouge</strong>, sont une manifestation directe de sa malédiction — les mèches écarlates apparaissent naturellement là où l'énergie occulte circule le plus fort.</div>
+      <p class="appear">Ses yeux portent une teinte légèrement rougeâtre par moments, surtout lorsqu'il est sous tension émotionnelle ou qu'il utilise son sort inné. Dans les moments de calme, ils paraissent presque normaux — presque.</p>
+      <p class="appear">Sa peau est pâle, légèrement marquée par de vieilles cicatrices sur les mains et les avant-bras, souvenirs silencieux de son enfance dans les rues de Chine. Il porte en permanence des vêtements sombres et fonctionnels, sans ornementation — rien qui le ralentirait ou le trahirait.</p>
+      <div class="section-divider appear"><span>DÉTAILS MARQUANTS</span></div>
+      <div class="hrp-grid appear">
+        <div class="hrp-card"><div class="hrp-label">Cheveux</div><div class="hrp-value">Mi-longs, noir et rouge sang — mèches teintées par la malédiction</div></div>
+        <div class="hrp-card"><div class="hrp-label">Yeux</div><div class="hrp-value">Légèrement rougeâtres, intensité froide, regard d'observateur</div></div>
+        <div class="hrp-card"><div class="hrp-label">Cicatrices</div><div class="hrp-value">Mains et avant-bras — traces de survie, non de combat</div></div>
+        <div class="hrp-card"><div class="hrp-label">Comportement physique</div><div class="hrp-value">Discret, économe dans ses gestes, ne bouge que quand c'est nécessaire</div></div>
+      </div>
+      <div class="blood-line appear"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CARACTÈRE -->
+<div class="page" id="section-caractere">
+  <div class="back-btn" onclick="goTo('main')">← RETOUR</div>
+  <div class="section-wrapper">
+    <div class="section-header"><div class="section-tag">PROFIL PSYCHOLOGIQUE</div><div class="section-title glitch-target">L'ÂME BRISÉE</div></div>
+    <div class="section-body">
+      <h3 class="appear">TRAITS DE CARACTÈRE</h3>
+      <div class="trait-row appear">
+        <span class="trait-tag">Discret</span><span class="trait-tag">Curiosité Dérangeante</span><span class="trait-tag">Bipolaire</span><span class="trait-tag">Écoute Sélective</span><span class="trait-tag">Impatient</span><span class="trait-tag">Empathie Comparative</span><span class="trait-tag">Autocritique Constante</span><span class="trait-tag">Rapport Étrange à la Mort</span><span class="trait-tag">Solitude Assumée</span><span class="trait-tag">Lucidité Inconfortable</span><span class="trait-tag">Instable</span>
+      </div>
+      <div class="section-divider appear"><span>ANALYSE PSYCHOLOGIQUE</span></div>
+      <div class="obj-block appear"><div class="obj-title">✦ Qualité Principale — Curiosité Intellectuelle et Malsaine</div><p style="color:var(--parchment-dark);font-size:16px;line-height:1.7;margin-top:8px">Liebe ne veut ni la gloire ni la vengeance — ce n'est pas ce qui le motive. Ce qui le pousse, c'est le besoin brut de <em>comprendre</em>. Cette curiosité est à la fois une qualité et un défaut selon le prisme : elle le pousse à apprendre là où d'autres se contentent de détruire.</p></div>
+      <div class="obj-block appear" style="border-color:rgba(200,0,20,0.35)"><div class="obj-title">⚠ Défauts</div><ul class="obj-list"><li><strong style="color:var(--blood-bright)">Obsession pour l'inconnu :</strong> Liebe a du mal à accepter ce qu'il ne comprend pas. Certaines anomalies le hantent et prennent trop de place dans son esprit.</li><li><strong style="color:var(--blood-bright)">Morale instable :</strong> Liebe est très instable et bipolaire. Ses principes varient selon son état émotionnel.</li><li><strong style="color:var(--blood-bright)">Fascination dangereuse :</strong> Plus il comprend les fléaux, plus il s'en rapproche mentalement. Il risque de franchir une limite sans s'en rendre compte.</li><li><strong style="color:var(--blood-bright)">Auto-objection :</strong> Liebe s'observe lui-même comme un sujet d'étude, au point de se détacher de sa propre identité.</li></ul></div>
+      <div class="section-divider appear"><span>STATISTIQUES</span></div>
+      <div class="stat-row appear"><div class="stat-label">Instabilité</div><div class="stat-bar"><div class="stat-fill" style="width:90%"></div></div></div>
+      <div class="stat-row appear"><div class="stat-label">Intelligence</div><div class="stat-bar"><div class="stat-fill" style="width:88%"></div></div></div>
+      <div class="stat-row appear"><div class="stat-label">Curiosité</div><div class="stat-bar"><div class="stat-fill" style="width:95%"></div></div></div>
+      <div class="stat-row appear"><div class="stat-label">Empathie</div><div class="stat-bar"><div class="stat-fill" style="width:38%"></div></div></div>
+      <div class="stat-row appear"><div class="stat-label">Dangerosité</div><div class="stat-bar"><div class="stat-fill" style="width:75%"></div></div></div>
+      <div class="stat-row appear"><div class="stat-label">Fiabilité</div><div class="stat-bar"><div class="stat-fill" style="width:30%"></div></div></div>
+      <div class="stat-row appear"><div class="stat-label">Lucidité</div><div class="stat-bar"><div class="stat-fill" style="width:82%"></div></div></div>
+      <div class="blood-line appear"></div>
+    </div>
+  </div>
+</div>
+
+<!-- POUVOIRS -->
+<div class="page" id="section-pouvoirs">
+  <div class="back-btn" onclick="goTo('main')">← RETOUR</div>
+  <div class="section-wrapper">
+    <div class="section-header"><div class="section-tag">SORT INNÉ — HÉMATIE</div><div class="section-title glitch-target">ART DES HÉMATIES</div></div>
+    <div class="section-body">
+      <div class="quote-block appear">« Le sang n'est pas une arme. Le sang est une langue. »</div>
+      <h3 class="appear">TECHNIQUES À DÉCOUVRIR</h3>
+      <div class="power-card locked appear"><div class="power-name">Élan des Écailles Rouges <span>— VERROUILLÉ</span></div><p>L'utilisateur invoque des écailles de sang cramoisies qui enveloppent son corps.</p></div>
+      <div class="power-card locked appear"><div class="power-name">L'Arc Écarlate <span>— VERROUILLÉ</span></div><p>L'utilisateur invoque un arc de sang condensé et lâche une salve de flèches écarlates.</p></div>
+      <div class="power-card locked appear"><div class="power-name">Liens du Sang <span>— VERROUILLÉ</span></div><p>L'utilisateur invoque un puissant noyau de sang directement depuis le sol.</p></div>
+      <div class="power-card locked appear" style="border-color:rgba(200,0,20,0.2)"><div class="power-name" style="color:rgba(200,0,20,0.5)">Supernova <span style="color:rgba(139,0,0,0.5)">— VERROUILLÉ</span></div><p>L'apogée de l'Art des Hématies. Une sphère de sang compressé se déplaçant à grande vitesse.</p></div>
+      <div class="blood-line appear"></div>
+    </div>
+  </div>
+</div>
+
+<!-- HRP -->
+<div class="page" id="section-hrp">
+  <div class="back-btn" onclick="goTo('main')">← RETOUR</div>
+  <div class="section-wrapper">
+    <div class="section-header"><div class="section-tag">HORS ROLEPLAY</div><div class="section-title glitch-target">DERRIÈRE LE MASQUE</div></div>
+    <div class="section-body">
+      <h3 class="appear">IDENTITÉ HRP</h3>
+      <div class="hrp-grid appear">
+        <div class="hrp-card"><div class="hrp-label">Pseudo Discord</div><div class="hrp-value" style="font-family:var(--font-sub);color:var(--blood-bright);letter-spacing:2px">Kaizo — 改黒炎</div></div>
+        <div class="hrp-card"><div class="hrp-label">Steam ID 64</div><div class="hrp-value" style="font-size:13px;color:var(--parchment-dark)">76561199435640542</div></div>
+        <div class="hrp-card"><div class="hrp-label">Prénom</div><div class="hrp-value">Rayan</div></div>
+        <div class="hrp-card"><div class="hrp-label">Âge IRL</div><div class="hrp-value">19 ans</div></div>
+      </div>
+      <div class="section-divider appear"><span>PRÉSENTATION</span></div>
+      <div class="quote-block appear">Salut, moi c'est Rayan. J'ai 19 ans. HRP, je travaille à la Française des Jeux, j'ai fait des études de cinéma et je suis actuellement sur un petit projet de musique. J'aime lire, écrire et surtout faire du court métrage — je suis par ailleurs dans une petite association dont je pourrais vous parler en vocal si ça vous intéresse.</div>
+      <h3 class="appear">EXPÉRIENCE RP</h3>
+      <div class="hrp-grid appear">
+        <div class="hrp-card"><div class="hrp-label">GMOD</div><div class="hrp-value" style="color:var(--blood-bright);font-size:22px;font-family:var(--font-sub)">~3 000h</div></div>
+        <div class="hrp-card"><div class="hrp-label">GTA RP</div><div class="hrp-value" style="color:var(--blood-bright);font-size:22px;font-family:var(--font-sub)">~500h</div></div>
+      </div>
+      <div class="obj-block appear"><div class="obj-title">⚔ Rôles Marquants</div><ul class="obj-list"><li><strong style="color:var(--blood-bright)">JJK :</strong> Ancien classe semi-1 sur la v2 — actuellement classe 1, Patriarche Zen'in (incarné à l'ouverture du serveur, a fondé une famille et mené le clan)</li><li><strong style="color:var(--blood-bright)">Demon Slayer :</strong> Kinoe et HG Démon</li><li><strong style="color:var(--blood-bright)">One Piece :</strong> Membre de la famille D</li><li><strong style="color:var(--blood-bright)">SNK :</strong> Titan Bestial</li><li>Et bien d'autres…</li></ul></div>
+      <div class="section-divider appear"><span>OBJECTIF HRP</span></div>
+      <p class="appear">J'espère que ma candidature vous plaira. Je veux rejoindre le clan Kamo pour <strong style="color:var(--blood-bright)">apporter du RP</strong> : aux bas gradés d'abord, puis aux membres du clan, et peut-être par la suite aux hauts gradés. J'ai beaucoup pratiqué le RP whitelist et je sais comment m'y prendre.</p>
+      <p class="appear">Il y a également une raison plus simple : <em style="color:var(--parchment-dark)">j'aime énormément ce clan.</em> Si ma candidature est acceptée à l'écrit, j'en dirai davantage en vocal. Merci d'avoir pris le temps de lire.</p>
+      <div class="blood-line appear"></div>
+    </div>
+  </div>
+</div>
+
+<!-- RELATIONS -->
+<div class="page" id="section-relations">
+  <div class="back-btn" onclick="goTo('main')">← RETOUR</div>
+  <div class="section-wrapper">
+    <div class="section-header"><div class="section-tag">LIENS & CONNEXIONS</div><div class="section-title glitch-target">LES FILS DU SANG</div></div>
+    <div class="section-body">
+      <div class="quote-block appear">« Liebe ne sait pas ce qu'est la confiance. Mais il sait reconnaître une dette. »</div>
+      <div class="power-card appear">
+        <div class="power-name">Ren Kamo <span>— Père / Géniteur</span></div>
+        <p>La relation entre Liebe et son père n'a jamais été fondée sur l'amour. Ren n'a pas gardé Liebe par tendresse — il l'a conservé par calcul, parce qu'il était son seul héritier. Il a payé pour qu'il survive, sans jamais chercher à savoir dans quelles conditions.</p>
+        <p style="margin-top:10px;color:var(--parchment-dark);font-style:italic">Liebe ne ressent pas de haine pour son père. Il ressent quelque chose de plus froid : une curiosité clinique. Pourquoi Ren a-t-il fait ces choix ? Qu'est-ce que cela révèle sur la nature du clan Kamo ? Sur la nature humaine elle-même ? Liebe l'observe comme il observerait un spécimen — avec distance, sans illusion, mais aussi sans fermer la porte définitivement.</p>
+        <p style="margin-top:10px;color:var(--parchment-dark);font-style:italic">Si Ren lui tend une main, Liebe la saisira. Non par gratitude. Mais parce que chaque relation est, pour lui, une source de données.</p>
+      </div>
+      <div class="power-card appear" style="opacity:0.5;border-style:dashed"><div class="power-name" style="color:var(--parchment-dark)">À développer en RP…</div><p style="color:var(--parchment-dark);font-style:italic">Les relations de Liebe se construiront au fil des sessions. Il n'accorde pas sa confiance — il l'observe se mériter.</p></div>
+      <div class="blood-line appear"></div>
+    </div>
+  </div>
+</div>
+
+<!-- VISION -->
+<div class="page" id="section-vision">
+  <div class="back-btn" onclick="goTo('main')">← RETOUR</div>
+  <div class="section-wrapper">
+    <div class="section-header"><div class="section-tag">PHILOSOPHIE — CLAN KAMO</div><div class="section-title glitch-target">L'HÉRITAGE DE SANG</div></div>
+    <div class="section-body">
+      <div class="quote-block appear">« Le clan Kamo ne doit pas simplement exister. Il doit être une force que l'on craint et que l'on respecte à la fois. »</div>
+      <p class="appear">Pour Liebe, un clan qui stagne est un clan qui meurt. La vraie puissance ne vient pas que du combat — elle vient de la <strong style="color:var(--blood-bright)">connaissance</strong>, de l'<strong style="color:var(--blood-bright)">information</strong> et de la <strong style="color:var(--blood-bright)">préparation</strong>.</p>
+      <div class="obj-block appear"><div class="obj-title">🩸 Faire du Clan Kamo une Référence</div><ul class="obj-list"><li>Devenir la principale source de connaissance sur le monde occulte parmi les trois grandes familles.</li><li>Construire un réseau d'information discret et invisible que les autres clans ignoreront.</li><li>Faire en sorte que les alliés viennent vers les Kamo d'eux-mêmes, attirés par leur savoir.</li><li>Constituer les archives les plus complètes sur les fléaux, les armes, les lieux maudits et les exorcistes.</li></ul></div>
+      <div class="obj-block appear"><div class="obj-title">⚔ Préparer le Clan à la Guerre</div><ul class="obj-list"><li>Cartographier les forces et faiblesses de chaque clan rival.</li><li>Étudier la psychologie des chefs ennemis pour anticiper leurs décisions.</li><li>Forger des alliances stratégiques avant que la nécessité ne les impose.</li><li>Construire un QG de repli en cas de conflit majeur.</li><li>Former chaque nouveau membre du clan dès son arrivée.</li></ul></div>
+      <div class="quote-block appear">« Un clan fort ne se contente pas de survivre. Il définit les règles du jeu. »</div>
+      <div class="obj-block appear"><div class="obj-title">👑 L'Héritage Personnel de Liebe</div><ul class="obj-list"><li>Devenir un pilier reconnu du clan Kamo.</li><li>Laisser derrière lui un système — pas seulement des victoires.</li><li>Faire en sorte que son nom soit associé à la connaissance, pas à la destruction.</li></ul></div>
+      <div class="blood-line appear"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SECRET -->
+<div class="page" id="section-secret">
+  <div class="back-btn" onclick="goTo('main')">← RETOUR</div>
+  <div id="secret-aura"></div>
+  <svg id="secret-cracks" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice">
+    <path class="reality-crack" d="M200 0 L195 80 L210 120 L190 200 L205 280" stroke="rgba(200,0,20,0.6)" stroke-width="0.8" fill="none" style="--crack-dur:7s;--crack-delay:0s"/>
+    <path class="reality-crack" d="M800 700 L810 620 L795 580 L815 500 L800 420" stroke="rgba(200,0,20,0.5)" stroke-width="0.6" fill="none" style="--crack-dur:9s;--crack-delay:2s"/>
+    <path class="reality-crack" d="M0 350 L80 345 L120 360 L200 340 L280 355" stroke="rgba(180,0,0,0.5)" stroke-width="0.7" fill="none" style="--crack-dur:11s;--crack-delay:1s"/>
+    <path class="reality-crack" d="M1000 200 L920 210 L880 195 L800 215" stroke="rgba(180,0,0,0.45)" stroke-width="0.6" fill="none" style="--crack-dur:8s;--crack-delay:3s"/>
+    <path class="reality-crack" d="M500 0 L495 30 L510 50 L488 90 L505 120 L490 160" stroke="rgba(200,0,20,0.4)" stroke-width="0.5" fill="none" style="--crack-dur:13s;--crack-delay:1.5s"/>
+    <path class="reality-crack" d="M100 700 L115 650 L95 620 L112 580" stroke="rgba(180,0,0,0.4)" stroke-width="0.6" fill="none" style="--crack-dur:10s;--crack-delay:4s"/>
+  </svg>
+  <canvas id="secret-blood-canvas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3"></canvas>
+  <div class="secret-drip-bar secret-drip-top"></div>
+  <div class="secret-drip-bar secret-drip-bottom"></div>
+  <div id="secret-inner">
+    <div class="secret-header">
+      <div class="secret-eyetag">VOIE SECRÈTE DÉVERROUILLÉE</div>
+      <div class="secret-main-title" data-text="CONVERGENCE DES DESTINS">CONVERGENCE DES DESTINS</div>
+      <div class="secret-subtitle">Un destin se forge dans le choix. Choisis ta voie, Liebe Kamo.</div>
+    </div>
+    <div class="secret-sigil-zone">
+      <svg class="secret-sigil-svg" viewBox="0 0 340 340" fill="none">
+        <circle cx="170" cy="170" r="158" stroke="rgba(139,0,0,0.18)" stroke-width="1" stroke-dasharray="5 12"><animateTransform attributeName="transform" type="rotate" from="0 170 170" to="360 170 170" dur="40s" repeatCount="indefinite"/></circle>
+        <circle cx="170" cy="170" r="120" stroke="rgba(160,0,10,0.2)" stroke-width="0.6" stroke-dasharray="2 6"><animateTransform attributeName="transform" type="rotate" from="360 170 170" to="0 170 170" dur="28s" repeatCount="indefinite"/></circle>
+        <circle cx="170" cy="170" r="88" stroke="rgba(180,0,15,0.28)" stroke-width="0.8"/>
+        <polygon points="170,35 291,242 49,242" stroke="rgba(160,0,10,0.35)" stroke-width="0.8" fill="none"/>
+        <polygon points="170,305 49,98 291,98" stroke="rgba(160,0,10,0.28)" stroke-width="0.7" fill="none"/>
+        <ellipse cx="170" cy="170" rx="36" ry="36" fill="rgba(25,0,0,0.95)" stroke="rgba(200,0,20,0.5)" stroke-width="1"><animate attributeName="rx" values="36;40;36" dur="4s" repeatCount="indefinite"/><animate attributeName="ry" values="36;40;36" dur="4s" repeatCount="indefinite"/></ellipse>
+        <path d="M134 170 Q152 148 170 146 Q188 148 206 170 Q188 192 170 194 Q152 192 134 170 Z" fill="rgba(10,0,0,0.98)" stroke="rgba(190,0,20,0.6)" stroke-width="0.8"/>
+        <ellipse cx="170" cy="170" rx="7" ry="20" fill="rgba(0,0,0,1)"/>
+        <ellipse cx="165" cy="160" rx="3" ry="5" fill="rgba(180,20,20,0.22)"/>
+        <path d="M169 192 Q168 200 169 207 L171 207 Q172 200 171 192 Z" fill="rgba(160,0,10,0.7)"/>
+        <circle cx="170" cy="209" r="2.5" fill="rgba(140,0,8,0.8)"><animate attributeName="cy" values="209;218;209" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.8;0.1;0.8" dur="3s" repeatCount="indefinite"/></circle>
+        <ellipse cx="170" cy="170" rx="50" ry="50" fill="url(#sigilCoreGlow)" opacity="0.5"><animate attributeName="opacity" values="0.5;0.9;0.5" dur="4s" repeatCount="indefinite"/></ellipse>
+        <defs><radialGradient id="sigilCoreGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="rgba(200,0,20,1)"/><stop offset="100%" stop-color="rgba(200,0,20,0)"/></radialGradient></defs>
+      </svg>
+      <div class="sigil-drip-line"></div>
+    </div>
+    <div class="path-duality">
+      <div class="path-card path-espoir" onclick="goTo('espoir')">
+        <div class="path-card-topline"></div><div class="path-card-bg"></div><div class="corner-tl"></div><div class="corner-br"></div>
+        <div class="path-card-icon"><svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="34" fill="rgba(180,50,10,0.12)" stroke="rgba(220,90,20,0.4)" stroke-width="1"/><ellipse cx="30" cy="33" rx="3.5" ry="4.5" fill="rgba(255,130,70,0.9)"/><ellipse cx="50" cy="33" rx="3.5" ry="4.5" fill="rgba(255,130,70,0.9)"/><ellipse cx="30" cy="34" rx="1.5" ry="2" fill="rgba(80,10,0,0.95)"/><ellipse cx="50" cy="34" rx="1.5" ry="2" fill="rgba(80,10,0,0.95)"/><path d="M27 50 Q40 62 53 50" stroke="rgba(255,110,60,0.9)" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="40" cy="40" r="28" fill="url(#smileGlowR)" opacity="0.22"><animate attributeName="opacity" values="0.22;0.42;0.22" dur="3s" repeatCount="indefinite"/></circle><defs><radialGradient id="smileGlowR" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="rgba(255,120,60,1)"/><stop offset="100%" stop-color="rgba(255,120,60,0)"/></radialGradient></defs></svg></div>
+        <div><div class="path-card-tag">Chemin de Lumière</div><div class="path-card-title">Embrasse l'Espoir</div></div>
+        <div class="path-card-divider"></div>
+        <div class="path-card-desc">Contrôle ta souffrance. Forge un nouveau monde de l'intérieur. Deviens celui que personne n'a cru que tu pourrais être.</div>
+        <div class="path-card-cta">Le Nouveau Prince</div>
+      </div>
+      <div class="path-separator"><div class="sep-rune">OU</div></div>
+      <div class="path-card path-desespoir" onclick="goTo('desespoir')">
+        <div class="path-card-topline"></div><div class="path-card-bg"></div><div class="corner-tl"></div><div class="corner-br"></div>
+        <div class="path-card-icon"><svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="34" fill="rgba(30,0,0,0.45)" stroke="rgba(180,0,20,0.4)" stroke-width="1"/><ellipse cx="30" cy="34" rx="3.5" ry="4" fill="rgba(180,0,10,0.85)"/><ellipse cx="50" cy="34" rx="3.5" ry="4" fill="rgba(180,0,10,0.85)"/><ellipse cx="30" cy="35" rx="1.5" ry="1.8" fill="rgba(5,0,0,0.98)"/><ellipse cx="50" cy="35" rx="1.5" ry="1.8" fill="rgba(5,0,0,0.98)"/><path d="M25 27 Q30 25 34 28" stroke="rgba(160,0,10,0.7)" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M46 28 Q50 25 55 27" stroke="rgba(160,0,10,0.7)" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M27 55 Q40 46 53 55" stroke="rgba(160,0,15,0.85)" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M29 38 Q28 44 28 50 L30 50 Q30 44 31 38 Z" fill="rgba(160,0,10,0.75)"/><circle cx="29" cy="52" r="2.2" fill="rgba(140,0,8,0.85)"><animate attributeName="cy" values="52;58;52" dur="2.5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.85;0;0.85" dur="2.5s" repeatCount="indefinite"/></circle><circle cx="40" cy="40" r="28" fill="url(#sadGlowR)" opacity="0.18"><animate attributeName="opacity" values="0.18;0.38;0.18" dur="4s" repeatCount="indefinite"/></circle><defs><radialGradient id="sadGlowR" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="rgba(200,0,10,1)"/><stop offset="100%" stop-color="rgba(200,0,10,0)"/></radialGradient></defs></svg></div>
+        <div><div class="path-card-tag">Chemin de Ténèbres</div><div class="path-card-title">Succombe au Désespoir</div></div>
+        <div class="path-card-divider"></div>
+        <div class="path-card-desc">Laisse le démon te consumer. Deviens la calamité qu'ils ont créée. Que le chaos soit ton seul héritage.</div>
+        <div class="path-card-cta">Le Roi du Chaos</div>
+      </div>
+    </div>
+    <div class="secret-warning">— Choisissez votre destin —</div>
+  </div>
+</div>
+
+<!-- ESPOIR -->
+<div class="page" id="section-espoir">
+  <div class="back-btn" onclick="goTo('secret')">← RETOUR</div>
+  <div class="section-wrapper">
+    <div class="section-header" style="background:linear-gradient(to bottom,rgba(180,60,0,0.15),transparent)">
+      <div class="section-tag" style="color:#FF8060">CHEMIN DE LUMIÈRE</div>
+      <div class="section-title" style="color:#FF8060;text-shadow:0 0 20px rgba(255,100,60,0.4)">LE NOUVEAU PRINCE</div>
+    </div>
+    <div class="section-body">
+      <div class="quote-block appear" style="border-color:#FF8060">« Si Liebe Kamo réussit à contrôler ses émotions, à dominer l'esprit vengeur vivant en lui et à accepter sa propre souffrance sans sombrer dans la haine… alors il finira par devenir quelqu'un de bien. »</div>
+      <p class="appear">Au fil du temps, Liebe comprendra à quel point le monde des exorcistes est <strong style="color:#FF8060">pourri</strong> : les clans détruisent les faibles, utilisent les enfants comme des armes et abandonnent ceux qui ne servent plus à rien… exactement comme son père a fait avec lui.</p>
+      <div class="section-divider appear"><span style="color:#FF8060">L'OBJECTIF ULTIME</span></div>
+      <p class="appear">Son objectif ultime deviendra alors de <strong style="color:#FF8060">changer ce système</strong>. Il voudra devenir le nouveau directeur de Tokyo afin de créer une génération d'exorcistes différente — une génération où personne ne sera rejeté pour sa faiblesse ou utilisé comme un outil.</p>
+      <div class="obj-block appear" style="border-color:rgba(255,128,96,0.3)"><div class="obj-title" style="color:#FF8060">Réformes à Accomplir</div><ul class="obj-list"><li>Réformer le système d'éducation des exorcistes de fond en comble.</li><li>Interdire l'exploitation des enfants sans énergie occulte.</li><li>Reconnaître les contributions de la forge et des voies non combattantes.</li><li>Laisser un héritage qui survive à sa propre mort.</li></ul></div>
+      <div class="quote-block appear" style="border-color:#FF8060">« Liebe deviendrait alors quelqu'un de froid et sévère… mais profondément humain. Un homme capable de comprendre les enfants brisés parce qu'il en a lui-même été un. »</div>
+      <p class="appear">Dans ce futur, il prouverait finalement que même quelqu'un né comme une <em>erreur</em> peut devenir une personne importante.</p>
+      <div class="blood-line appear" style="background:linear-gradient(90deg,transparent,rgba(255,128,96,0.4),transparent)"></div>
+    </div>
+  </div>
+</div>
+
+<!-- DÉSESPOIR -->
+<div class="page" id="section-desespoir">
+  <div class="back-btn" onclick="goTo('secret')">← RETOUR</div>
+  <div class="section-wrapper desp-shake">
+    <div class="section-header" style="background:linear-gradient(to bottom,rgba(0,0,0,0.8),transparent)">
+      <div class="section-tag" style="color:rgba(200,0,20,0.8)">CHEMIN DE TÉNÈBRES</div>
+      <div class="section-title">LE ROI DU DÉSESPOIR</div>
+    </div>
+    <div class="section-body">
+      <div class="quote-block appear">« Mais si Liebe finit par perdre le contrôle de ses émotions… alors l'esprit vengeur en lui dévorera lentement ce qu'il reste de son humanité. »</div>
+      <p class="appear">Chaque humiliation. Chaque mort. Chaque trahison. Tout nourrira la haine grandissant dans son cœur jusqu'au moment où Liebe cessera complètement de croire en l'humanité.</p>
+      <p class="appear">À partir de là, il désertera Tokyo et disparaîtra pour revenir changé…</p>
+      <div class="quote-block appear">« Quand il reviendra… ce ne sera plus vraiment Liebe. »</div>
+      <p class="appear">Le démon vivant en lui aura fusionné avec sa conscience, faisant de lui une <strong style="color:var(--blood-bright)">calamité vivante</strong> guidée uniquement par le désespoir et la destruction.</p>
+      <div class="section-divider appear"><span>L'OBJECTIF FINAL</span></div>
+      <div class="obj-block appear" style="border-color:rgba(139,0,0,0.5);background:rgba(5,0,0,0.8)"><div class="obj-title">Le Chaos comme Seul Horizon</div><ul class="obj-list"><li>Plus de clans.</li><li>Plus d'exorcistes.</li><li>Plus de fléaux.</li><li>Plus d'humains.</li><li>Seulement le chaos, la peur et la mort.</li></ul></div>
+      <div class="quote-block appear">« Et dans cette fin-là, le nom Liebe Kamo ne sera plus celui d'un garçon abandonné… mais celui du monstre ayant failli mettre fin au monde. »</div>
+      <div class="blood-line appear"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// CURSOR
+const cursor=document.getElementById('cursor');const trailDots=[];const TRAIL_LEN=20;
+for(let i=0;i<TRAIL_LEN;i++){const d=document.createElement('div');d.className='trail-dot';d.style.opacity=0;document.body.appendChild(d);trailDots.push(d);}
+let mx=0,my=0;const trail=[];
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx+'px';cursor.style.top=my+'px';trail.unshift({x:mx,y:my});if(trail.length>TRAIL_LEN)trail.length=TRAIL_LEN;trail.forEach((p,i)=>{if(trailDots[i]){trailDots[i].style.left=p.x+'px';trailDots[i].style.top=p.y+'px';trailDots[i].style.opacity=(1-i/TRAIL_LEN)*0.5;const s=1-i/TRAIL_LEN;trailDots[i].style.transform=`translate(-50%,-50%) scale(${s})`;}});});
+document.addEventListener('mousedown',()=>cursor.classList.add('click'));document.addEventListener('mouseup',()=>cursor.classList.remove('click'));
+// BG CANVAS
+const canvas=document.getElementById('bg-canvas');const ctx=canvas.getContext('2d');let W,H;
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}resize();window.addEventListener('resize',resize);
+class BloodParticle{constructor(){this.reset(true);}reset(init=false){this.x=Math.random()*W;this.y=init?Math.random()*H:-10;this.r=Math.random()*2.5+0.3;this.vx=(Math.random()-0.5)*0.3;this.vy=Math.random()*0.8+0.2;this.hue=Math.random()*15;this.alpha=Math.random()*0.2+0.03;this.life=1;this.decay=Math.random()*0.002+0.0005;this.type=Math.random()<0.3?'drop':'mist';}update(){this.x+=this.vx;this.y+=this.vy;this.life-=this.decay;if(this.life<=0||this.y>H+10)this.reset();}draw(){if(this.type==='drop'){ctx.beginPath();ctx.ellipse(this.x,this.y,this.r*0.6,this.r*1.6,0,0,Math.PI*2);ctx.fillStyle=`hsla(${this.hue},100%,18%,${this.alpha*this.life})`;ctx.fill();}else{ctx.beginPath();ctx.arc(this.x,this.y,this.r*4,0,Math.PI*2);ctx.fillStyle=`hsla(${this.hue},80%,10%,${this.alpha*this.life*0.3})`;ctx.fill();}}}
+const bloodParticles=Array.from({length:200},()=>new BloodParticle());let pulse=0;
+function animate(){requestAnimationFrame(animate);ctx.clearRect(0,0,W,H);ctx.fillStyle='rgba(3,0,8,0.92)';ctx.fillRect(0,0,W,H);pulse+=0.012;const auraAlpha=0.06+Math.sin(pulse)*0.04;const ag=ctx.createRadialGradient(W/2,H*1.1,0,W/2,H*0.5,H*0.8);ag.addColorStop(0,`rgba(100,0,8,${auraAlpha})`);ag.addColorStop(0.4,`rgba(50,0,4,${auraAlpha*0.5})`);ag.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=ag;ctx.fillRect(0,0,W,H);bloodParticles.forEach(p=>{p.update();p.draw();});const vig=ctx.createRadialGradient(W/2,H/2,H*0.2,W/2,H/2,H*0.85);vig.addColorStop(0,'rgba(0,0,0,0)');vig.addColorStop(0.6,'rgba(0,0,0,0.1)');vig.addColorStop(1,'rgba(0,0,0,0.75)');ctx.fillStyle=vig;ctx.fillRect(0,0,W,H);}animate();
+// SCRATCH CANVAS
+const scratchCanvas=document.getElementById('scratch-canvas');const sctx=scratchCanvas.getContext('2d');scratchCanvas.width=600;scratchCanvas.height=600;
+function drawScratches(){sctx.clearRect(0,0,600,600);for(let i=0;i<12;i++){const x=Math.random()*600;sctx.beginPath();sctx.moveTo(x,Math.random()*600);sctx.lineTo(x+(Math.random()-0.5)*4,Math.random()*600);sctx.strokeStyle=`rgba(255,255,255,${Math.random()*0.15})`;sctx.lineWidth=Math.random()*0.8;sctx.stroke();}}setInterval(drawScratches,80);
+// BLOOD SPLAT
+const bloodSplatCanvas=document.getElementById('bloodSplatCanvas');const bsctx=bloodSplatCanvas.getContext('2d');let bloodSplatParticles=[];let bloodSplatAnimId=null;
+function resizeBloodCanvas(){bloodSplatCanvas.width=window.innerWidth;bloodSplatCanvas.height=window.innerHeight;}resizeBloodCanvas();window.addEventListener('resize',resizeBloodCanvas);
+class BloodSplatParticle{constructor(cx,cy,intensity){const angle=Math.random()*Math.PI*2;const speed=Math.random()*15*intensity+2;this.x=cx;this.y=cy;this.vx=Math.cos(angle)*speed;this.vy=Math.sin(angle)*speed-Math.random()*5;this.gravity=0.3+Math.random()*0.2;this.r=Math.random()*12*intensity+3;this.alpha=Math.random()*0.8+0.2;this.decay=Math.random()*0.015+0.008;this.trail=[];this.maxTrail=Math.floor(Math.random()*8+3);this.splat=false;this.splatR=0;}update(){if(!this.splat){this.trail.unshift({x:this.x,y:this.y});if(this.trail.length>this.maxTrail)this.trail.pop();this.vx*=0.98;this.vy+=this.gravity;this.x+=this.vx;this.y+=this.vy;this.alpha-=this.decay;if(this.y>window.innerHeight||this.alpha<=0){if(Math.random()<0.4&&this.y>window.innerHeight*0.3){this.splat=true;this.splatR=this.r*(1+Math.random()*2);}}}}draw(c){if(this.splat){c.beginPath();c.ellipse(this.x,this.y,this.splatR,this.splatR*0.4,Math.atan2(this.vy,this.vx),0,Math.PI*2);c.fillStyle=`rgba(140,0,10,${Math.max(0,this.alpha*0.6)})`;c.fill();return;}this.trail.forEach((t,i)=>{c.beginPath();const tr=this.r*(1-i/this.maxTrail)*0.4;c.arc(t.x,t.y,Math.max(0.5,tr),0,Math.PI*2);c.fillStyle=`rgba(160,0,12,${this.alpha*(1-i/this.maxTrail)*0.4})`;c.fill();});c.beginPath();c.arc(this.x,this.y,Math.max(0.5,this.r),0,Math.PI*2);c.fillStyle=`rgba(180,0,15,${Math.max(0,this.alpha)})`;c.fill();}isDead(){return this.alpha<=0&&!this.splat;}}
+function spawnBloodBurst(intensity){const cx=window.innerWidth/2;const cy=window.innerHeight/2;for(let i=0;i<Math.floor(15*intensity);i++)bloodSplatParticles.push(new BloodSplatParticle(cx+(Math.random()-0.5)*100,cy+(Math.random()-0.5)*100,intensity));for(let i=0;i<Math.floor(8*intensity);i++){const ex=Math.random()<0.5?0:window.innerWidth;const ey=Math.random()*window.innerHeight;bloodSplatParticles.push(new BloodSplatParticle(ex,ey,intensity*0.5));}}
+function animateBloodSplat(){bsctx.clearRect(0,0,bloodSplatCanvas.width,bloodSplatCanvas.height);bloodSplatParticles=bloodSplatParticles.filter(p=>!p.isDead());bloodSplatParticles.forEach(p=>{p.update();p.draw(bsctx);});if(bloodSplatParticles.length>0)bloodSplatAnimId=requestAnimationFrame(animateBloodSplat);else bloodSplatAnimId=null;}
+// RING TICKS
+(function(){const tickG=document.getElementById('ringTicks');if(!tickG)return;const cx=110,cy=110,r=105,count=36;for(let i=0;i<count;i++){const angle=(i/count)*Math.PI*2-Math.PI/2;const len=i%3===0?10:5;const r1=r-2,r2=r-2-len;const x1=cx+Math.cos(angle)*r1;const y1=cy+Math.sin(angle)*r1;const x2=cx+Math.cos(angle)*r2;const y2=cy+Math.sin(angle)*r2;const line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('x1',x1);line.setAttribute('y1',y1);line.setAttribute('x2',x2);line.setAttribute('y2',y2);line.setAttribute('stroke',i%3===0?'rgba(200,0,20,0.4)':'rgba(139,0,0,0.2)');line.setAttribute('stroke-width',i%3===0?'1.5':'1');tickG.appendChild(line);}})();
+// EYE HOLD
+const swordWrapper=document.getElementById('swordBtnWrapper');const swordRingCircle=document.getElementById('swordRingCircle');const bloodOverlay=document.getElementById('swordBloodOverlay');const revealOverlay=document.getElementById('swordRevealOverlay');const revealSword=document.getElementById('revealSword');const glitchA=document.getElementById('glitch-overlay-a');const glitchB=document.getElementById('glitch-overlay-b');const scanlinesFlash=document.getElementById('scanlines-flash');const mainPage=document.getElementById('main');const chromaA=document.getElementById('chroma-a');const chromaB=document.getElementById('chroma-b');const staticOverlay=document.getElementById('static-overlay');const bloodVignette=document.getElementById('blood-vignette');const fearText=document.getElementById('fear-text');
+const HOLD_DURATION=5000;const RING_CIRCUMFERENCE=408.4;
+let holdStart=null,holdRaf=null,holdActive=false,burstInterval=null,glitchInterval=null;
+const fearMessages=["TU NE PEUX PAS ARRÊTER","IL T'OBSERVE","LE SANG T'APPARTIENT","LIBÈRE-MOI","TU ES À MOI","IL N'Y A PLUS DE RETOUR","REJOINS LE VIDE","NE LÂCHE PAS","C'EST TROP TARD"];
+function clearAllGlitch(){glitchA.classList.remove('active');glitchB.classList.remove('active');scanlinesFlash.classList.remove('active');chromaA.classList.remove('active');chromaB.classList.remove('active');staticOverlay.classList.remove('active');mainPage.classList.remove('glitching');mainPage.classList.remove('hold-datamosh');mainPage.style.transform='';mainPage.style.filter='';document.body.style.filter='';}
+function startHold(){if(holdActive)return;holdActive=true;holdStart=performance.now();swordWrapper.classList.add('holding');bloodOverlay.classList.add('active');
+burstInterval=setInterval(()=>{if(!holdActive)return;const elapsed=performance.now()-holdStart;const progress=Math.min(elapsed/HOLD_DURATION,1);spawnBloodBurst(0.3+progress*1.5);if(!bloodSplatAnimId)bloodSplatAnimId=requestAnimationFrame(animateBloodSplat);},220);
+let fearMsgIndex=0,lastFearMsg=0;
+glitchInterval=setInterval(()=>{if(!holdActive)return;const elapsed=performance.now()-holdStart;const progress=Math.min(elapsed/HOLD_DURATION,1);const glitchChance=0.2+progress*0.8;if(Math.random()<glitchChance){glitchA.classList.add('active');glitchB.classList.add('active');scanlinesFlash.classList.add('active');if(progress>0.3){chromaA.classList.add('active');chromaB.classList.add('active');staticOverlay.classList.add('active');}if(progress>0.45&&Math.random()<progress*0.65){mainPage.classList.add('glitching');mainPage.classList.add('hold-datamosh');}const shakeAmp=3+progress*26;mainPage.style.transform=`translate(${(Math.random()-0.5)*shakeAmp}px,${(Math.random()-0.5)*shakeAmp*0.55}px) skewX(${(Math.random()-0.5)*progress*3.5}deg)`;setTimeout(()=>{glitchA.classList.remove('active');glitchB.classList.remove('active');scanlinesFlash.classList.remove('active');chromaA.classList.remove('active');chromaB.classList.remove('active');staticOverlay.classList.remove('active');mainPage.classList.remove('glitching');mainPage.classList.remove('hold-datamosh');mainPage.style.transform='';},50+progress*220+Math.random()*140);}
+if(progress>0.55&&Math.random()<(progress-0.55)*1.8){const flashEl=document.createElement('div');const isRed=Math.random()<0.65;flashEl.style.cssText=`position:fixed;inset:0;z-index:490;pointer-events:none;background:rgba(${isRed?'160,0,10':'0,0,0'},${0.35+Math.random()*0.55});`;document.body.appendChild(flashEl);setTimeout(()=>flashEl.remove(),35+Math.random()*75);}
+if(progress>0.75&&Math.random()<(progress-0.75)*2.2){document.body.style.filter=`invert(1) hue-rotate(${Math.random()*25}deg)`;setTimeout(()=>{document.body.style.filter='';},25+Math.random()*45);}
+if(progress>0.22&&elapsed-lastFearMsg>650&&Math.random()<progress*0.45){lastFearMsg=elapsed;const msg=fearMessages[fearMsgIndex%fearMessages.length];fearMsgIndex++;fearText.style.transform=`translate(calc(-50% + ${(Math.random()-0.5)*80}px), calc(-50% + ${(Math.random()-0.5)*80}px))`;fearText.style.color=`rgba(${180+Math.floor(Math.random()*75)},0,${Math.floor(Math.random()*25)},${0.5+progress*0.5})`;fearText.style.fontSize=`${9+progress*7}px`;fearText.style.letterSpacing=`${6+progress*9}px`;fearText.textContent=msg;setTimeout(()=>{fearText.style.color='rgba(200,0,20,0)';},380+Math.random()*320);}},90);
+function update(){if(!holdActive)return;const elapsed=performance.now()-holdStart;const progress=Math.min(elapsed/HOLD_DURATION,1);swordRingCircle.style.strokeDashoffset=RING_CIRCUMFERENCE*(1-progress);swordRingCircle.style.stroke=`rgb(${Math.floor(200+progress*55)},0,20)`;swordRingCircle.style.filter=`drop-shadow(0 0 ${4+progress*18}px rgba(255,0,20,${0.6+progress*0.4}))`;swordRingCircle.style.strokeWidth=`${3.5+progress*3}`;bloodVignette.style.boxShadow=`inset 0 0 ${60+progress*180}px rgba(150,0,0,${progress*0.88})`;if(progress>=1)triggerReveal();else holdRaf=requestAnimationFrame(update);}
+holdRaf=requestAnimationFrame(update);}
+function cancelHold(){if(!holdActive)return;holdActive=false;swordWrapper.classList.remove('holding');bloodOverlay.classList.remove('active');bloodVignette.style.boxShadow='';fearText.style.color='rgba(200,0,20,0)';fearText.textContent='';if(holdRaf)cancelAnimationFrame(holdRaf);if(burstInterval)clearInterval(burstInterval);if(glitchInterval)clearInterval(glitchInterval);clearAllGlitch();swordRingCircle.style.strokeDashoffset=RING_CIRCUMFERENCE;swordRingCircle.style.stroke='';swordRingCircle.style.filter='';swordRingCircle.style.strokeWidth='3.5';setTimeout(()=>{bloodSplatParticles=[];bsctx.clearRect(0,0,bloodSplatCanvas.width,bloodSplatCanvas.height);},600);}
+function triggerReveal(){holdActive=false;swordWrapper.classList.remove('holding');clearInterval(burstInterval);clearInterval(glitchInterval);clearAllGlitch();bloodVignette.style.boxShadow='';fearText.style.color='rgba(200,0,20,0)';for(let i=0;i<6;i++)spawnBloodBurst(2.8);if(!bloodSplatAnimId)bloodSplatAnimId=requestAnimationFrame(animateBloodSplat);revealOverlay.classList.add('active');revealOverlay.style.background='radial-gradient(ellipse 70% 70% at 50% 50%,rgba(60,0,0,0.7) 0%,rgba(0,0,0,0.95) 100%)';revealSword.style.transition='none';revealSword.style.opacity='0';revealSword.style.transform='scale(0.02)';let flashCount=0;const preFlash=setInterval(()=>{flashCount++;glitchA.classList.toggle('active');chromaA.classList.toggle('active');chromaB.classList.toggle('active');scanlinesFlash.classList.toggle('active');if(flashCount>10){clearInterval(preFlash);clearAllGlitch();}},55);setTimeout(()=>{revealSword.style.transition='opacity 0.3s ease-out,transform 2.2s cubic-bezier(0.1,0.8,0.2,1)';revealSword.style.opacity='1';revealSword.style.transform='scale(20)';let glowPhase=0;const glowInterval=setInterval(()=>{glowPhase++;const intensity=Math.sin(glowPhase*0.5)*0.5+0.5;const eyeSvg=revealSword.querySelector('svg');if(eyeSvg)eyeSvg.style.filter=`drop-shadow(0 0 ${30+intensity*60}px rgba(200,0,20,${0.7+intensity*0.3}))`;if(Math.random()<0.35){glitchA.classList.add('active');chromaA.classList.add('active');setTimeout(()=>{glitchA.classList.remove('active');chromaA.classList.remove('active');},55);}},60);setTimeout(()=>{clearInterval(glowInterval);revealOverlay.style.background='rgba(180,0,10,1)';glitchA.classList.add('active');glitchB.classList.add('active');chromaA.classList.add('active');chromaB.classList.add('active');staticOverlay.classList.add('active');setTimeout(()=>{clearAllGlitch();revealOverlay.style.background='rgba(0,0,0,0)';revealOverlay.classList.remove('active');revealSword.style.opacity='0';revealSword.style.transform='scale(0.02)';bloodOverlay.classList.remove('active');swordRingCircle.style.strokeDashoffset=RING_CIRCUMFERENCE;swordRingCircle.style.stroke='';swordRingCircle.style.filter='';swordRingCircle.style.strokeWidth='3.5';bloodSplatParticles=[];bsctx.clearRect(0,0,bloodSplatCanvas.width,bloodSplatCanvas.height);goTo('secret');},250);},2000);},200);}
+swordWrapper.addEventListener('mousedown',e=>{e.preventDefault();startHold();});
+swordWrapper.addEventListener('mouseup',()=>{if(!revealOverlay.classList.contains('active'))cancelHold();});
+swordWrapper.addEventListener('mouseleave',()=>{if(!revealOverlay.classList.contains('active'))cancelHold();});
+swordWrapper.addEventListener('touchstart',e=>{e.preventDefault();startHold();},{passive:false});
+swordWrapper.addEventListener('touchend',()=>{if(!revealOverlay.classList.contains('active'))cancelHold();});
+swordWrapper.addEventListener('touchcancel',()=>{if(!revealOverlay.classList.contains('active'))cancelHold();});
+// SECRET BLOOD
+function initSecretBlood(){const bc=document.getElementById('secret-blood-canvas');if(!bc)return;const bctx=bc.getContext('2d');bc.width=window.innerWidth;bc.height=window.innerHeight;const drops=[];for(let i=0;i<60;i++)drops.push({x:Math.random()*bc.width,y:Math.random()*-bc.height,vy:Math.random()*1.5+0.5,vx:(Math.random()-0.5)*0.3,r:Math.random()*2+0.5,alpha:Math.random()*0.4+0.1,trail:[],maxTrail:15});function animBlood(){bctx.clearRect(0,0,bc.width,bc.height);drops.forEach(d=>{d.trail.unshift({x:d.x,y:d.y});if(d.trail.length>d.maxTrail)d.trail.pop();d.x+=d.vx;d.y+=d.vy;if(d.y>bc.height+20){d.y=-20;d.x=Math.random()*bc.width;d.trail=[];}d.trail.forEach((t,i)=>{bctx.beginPath();bctx.arc(t.x,t.y,d.r*(1-i/d.maxTrail)*0.5,0,Math.PI*2);bctx.fillStyle=`rgba(180,0,10,${d.alpha*(1-i/d.maxTrail)*0.3})`;bctx.fill();});bctx.beginPath();bctx.ellipse(d.x,d.y,d.r*0.7,d.r*1.4,0,0,Math.PI*2);bctx.fillStyle=`rgba(180,0,10,${d.alpha})`;bctx.fill();});if(document.getElementById('section-secret').classList.contains('active'))requestAnimationFrame(animBlood);}animBlood();}
+// HEARTBEAT
+let heartbeatInterval=null;
+function startHeartbeat(){stopHeartbeat();const aura=document.getElementById('secret-aura');if(!aura)return;heartbeatInterval=setInterval(()=>{aura.style.transition='transform 0.12s ease-out,opacity 0.12s ease-out';aura.style.transform='scale(1.4)';aura.style.opacity='1';setTimeout(()=>{aura.style.transform='scale(0.9)';aura.style.opacity='0.5';setTimeout(()=>{aura.style.transform='scale(1.25)';aura.style.opacity='0.9';setTimeout(()=>{aura.style.transform='scale(1)';aura.style.opacity='0.7';},120);},140);},120);},900);}
+function stopHeartbeat(){if(heartbeatInterval){clearInterval(heartbeatInterval);heartbeatInterval=null;}}
+// NAVIGATION
+const pages={};document.querySelectorAll('.page').forEach(p=>{pages[p.id]=p;});let current='loader';
+function showPage(id){Object.values(pages).forEach(p=>{p.classList.remove('active');p.style.opacity=0;p.style.display='none';});const p=pages[id];if(!p)return;p.style.display='flex';setTimeout(()=>{p.style.opacity=1;},20);p.classList.add('active');current=id;setTimeout(()=>{p.querySelectorAll('.appear').forEach((el,i)=>{setTimeout(()=>{el.classList.add('visible');},i*80);});},100);if(id==='section-caractere'){setTimeout(()=>{p.querySelectorAll('.stat-fill').forEach(sf=>{const w=sf.style.width;sf.style.width='0%';setTimeout(()=>{sf.style.width=w;},200);});},400);}if(id==='section-desespoir')spawnGhostEyes();if(id==='section-secret'){setTimeout(initSecretBlood,200);startHeartbeat();}else{stopHeartbeat();}}
+const overlay=document.getElementById('transition-overlay');
+function goTo(id){const map={main:'main',histoire:'section-histoire',objectifs:'section-objectifs',apparence:'section-apparence',caractere:'section-caractere',pouvoirs:'section-pouvoirs',hrp:'section-hrp',relations:'section-relations',vision:'section-vision',secret:'section-secret',espoir:'section-espoir',desespoir:'section-desespoir'};const target=map[id]||id;overlay.className='active';overlay.style.transformOrigin='left';setTimeout(()=>{showPage(target);overlay.className='out';overlay.style.transformOrigin='right';setTimeout(()=>{overlay.className='';},550);},520);}
+// LOADER
+showPage('loader');setTimeout(()=>{goTo('landing');},2600);document.getElementById('enterBtn').addEventListener('click',()=>{goTo('main');});
+// BLOOD DROPS
+(function(){const c=document.getElementById('bloodDrops');if(!c)return;for(let i=0;i<25;i++){const d=document.createElement('div');d.className='blood-drop';d.style.left=(Math.random()*100)+'%';d.style.height=(Math.random()*140+40)+'px';d.style.animationDuration=(Math.random()*5+3)+'s';d.style.animationDelay=(Math.random()*7)+'s';c.appendChild(d);}})();
+// GHOST EYES
+function spawnGhostEyes(){document.querySelectorAll('.ghost-eye').forEach(e=>e.remove());for(let i=0;i<12;i++){const eye=document.createElement('div');eye.className='ghost-eye';eye.style.left=(Math.random()*92+4)+'%';eye.style.top=(Math.random()*80+10)+'%';eye.style.setProperty('--blink-dur',(Math.random()*4+2)+'s');eye.style.setProperty('--blink-delay',(Math.random()*6)+'s');document.body.appendChild(eye);}}
+// GLITCH AUTO
+function triggerGlitch(){const activePage=document.querySelector('.page.active');if(!activePage)return;const targets=activePage.querySelectorAll('.glitch-target');if(!targets.length)return;const el=targets[Math.floor(Math.random()*targets.length)];el.classList.remove('glitch-active');void el.offsetWidth;el.classList.add('glitch-active');setTimeout(()=>{el.classList.remove('glitch-active');},650);}
+setInterval(triggerGlitch,7000);
+</script>
+</body>
+</html>
